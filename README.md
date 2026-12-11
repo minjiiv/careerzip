@@ -33,6 +33,18 @@ Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf
 
 공고 목록과 상세는 `/api/v1/job-postings/`에서 조회합니다. 목록은 `?search=검색어`를 지원합니다. 로그인한 사용자는 `/api/v1/job-posting-recommendations/`에서 접수 중인 공고 추천을 최대 5건 받을 수 있습니다. 현재 추천은 프로필의 희망 직무와 기술을 사용합니다.
 
+## 프런트엔드 실행
+
+Node.js 20 이상에서 실행합니다. 백엔드(`runserver`, 8000번 포트)를 먼저 켜 둡니다.
+
+```bash
+cd frontend
+npm install
+npm run dev    # http://localhost:5173
+```
+
+개발 서버가 `/api`를 `http://127.0.0.1:8000`으로 프록시하므로 세션 쿠키와 CSRF가 그대로 동작합니다. 구성은 [Vue 프런트엔드 구성](docs/frontend/vue-structure.md)을 따릅니다. 현재 회원가입·로그인·프로필(F01), 경험 보관함 CRUD·검색·분류 필터(F02), 지원 관리·전형 타임라인(F05) 화면이 API와 연동되어 있고, 나머지 화면은 "준비 중"으로 라우트만 있습니다.
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
