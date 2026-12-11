@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>Career.zip Wireframes</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans CJK KR',sans-serif;background:#e9ecf1;color:#2d3440;font-size:14px}
+.frame{width:1480px;display:flex;background:#fff;margin:0;border:1px solid #c5ccd6}
+.screen{width:1140px;border-right:1px dashed #b9c1cc;min-height:760px;display:flex;flex-direction:column}
+.notes{width:340px;padding:22px 20px;background:#fafbfc}
+.notes h2{font-size:17px;margin-bottom:4px}
+.notes .route{font-family:monospace;font-size:13px;color:#5a6b82;margin-bottom:14px}
+.notes ol{list-style:none}
+.notes li{display:flex;gap:8px;margin-bottom:11px;line-height:1.45;font-size:13px}
+.notes li b{flex:none}
+.notes .api{margin-top:14px;padding-top:12px;border-top:1px solid #dde2e8;font-size:12px;color:#4a5568;line-height:1.6;font-family:monospace;white-space:pre-wrap}
+.hdr{height:58px;border-bottom:2px solid #2d3440;display:flex;align-items:center;padding:0 28px;gap:26px}
+.logo{font-weight:800;font-size:19px;margin-right:18px}
+.nav{color:#4a5568}.nav.on{font-weight:700;text-decoration:underline;text-underline-offset:6px;color:#111}
+.sp{flex:1}
+.main{padding:26px 32px;flex:1;position:relative}
+.row{display:flex;gap:16px}.col{display:flex;flex-direction:column;gap:12px}
+.box{border:1.5px solid #8b95a3;border-radius:6px;padding:14px;background:#fff;position:relative}
+.gray{background:#eef0f3}
+.h1{font-size:22px;font-weight:700;margin-bottom:14px}
+.h2{font-size:16px;font-weight:700;margin-bottom:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #2d3440;border-radius:5px;padding:7px 14px;font-size:13px;font-weight:600;background:#fff;white-space:nowrap}
+.btn.p{background:#2d3440;color:#fff}
+.btn.s{padding:4px 10px;font-size:12px}
+.in{border:1.5px solid #a3acb8;border-radius:5px;height:36px;padding:0 10px;display:flex;align-items:center;color:#9aa3ae;font-size:13px;background:#fff}
+.ta{height:110px;align-items:flex-start;padding-top:8px}
+.lbl{font-size:12px;color:#5a6472;margin-bottom:4px;font-weight:600}
+.line{height:9px;background:#d4d9e0;border-radius:4px;margin:6px 0}
+.tag{display:inline-block;border:1px solid #8b95a3;border-radius:12px;padding:1px 9px;font-size:11.5px;margin:2px 3px 2px 0;background:#f5f6f8}
+.tag.d{border-color:#c0392b;color:#c0392b;background:#fff}
+.n{position:absolute;width:24px;height:24px;border-radius:50%;background:#e0542e;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 0 0 2px #fff}
+.nl{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#e0542e;color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center}
+.img{background:#dfe3e8;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#8b95a3;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid #d4d9e0;padding:8px 6px;text-align:left}
+th{background:#f1f3f6;font-weight:600}
+.muted{color:#8b95a3;font-size:12px}
+.tl{border-left:3px solid #8b95a3;margin-left:8px;padding-left:16px}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid #2d3440;background:#fff;position:absolute;left:-24px;top:4px}
+.bar{background:#c7cdd5;border-radius:3px}
+
+body{padding:20px} .frame{margin-bottom:30px}</style></head><body><div class="frame" id="wf-01-home"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main">
+ <div class="box gray" style="padding:26px 28px"><span class="n" style="top:-10px;left:-10px">1</span>
+  <div style="font-size:24px;font-weight:800">나의 모든 경험을 하나의 취업 자산으로</div>
+  <div class="muted" style="margin:8px 0 14px">경험 보관함 · AI STAR 분석 · 자소서 경험 매칭 · 전형 관리</div>
+  <span class="btn p">경험 등록하기</span> <span class="btn">채용공고 보기</span></div>
+ <div class="row" style="margin-top:20px">
+  <div class="box" style="flex:1"><span class="n" style="top:-10px;left:-10px">2</span><div class="h2">마감 임박 지원 <span class="muted">D-7 이내</span></div>
+   <table><tr><th>기업</th><th>직무</th><th>상태</th><th>마감</th></tr>
+   <tr><td>A전자</td><td>백엔드</td><td><span class="tag">지원 예정</span></td><td><b>D-2</b></td></tr>
+   <tr><td>B은행</td><td>IT 기획</td><td><span class="tag">서류</span></td><td>D-5</td></tr>
+   <tr><td>C랩스</td><td>프론트엔드</td><td><span class="tag">지원 예정</span></td><td>D-6</td></tr></table>
+   <div style="text-align:right;margin-top:8px"><span class="muted">지원 관리 전체 보기 →</span></div></div>
+  <div class="box" style="flex:1.3"><span class="n" style="top:-10px;left:-10px">3</span><div class="h2">맞춤 추천 채용공고 <span class="muted">접수 중 · 상위 5건</span></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e3e6ea;padding:7px 0"><div><b>공고 제목 1</b> <span class="muted">· 기관명 · 서울</span><br><span class="tag">Python</span><span class="tag">Django</span><span class="tag">백엔드</span></div><div style="text-align:right"><b>92점</b><br><span class="muted">마감 12/21</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e3e6ea;padding:7px 0"><div><b>공고 제목 2</b> <span class="muted">· 기관명 · 서울</span><br><span class="tag">Python</span><span class="tag">Django</span><span class="tag">백엔드</span></div><div style="text-align:right"><b>88점</b><br><span class="muted">마감 12/22</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e3e6ea;padding:7px 0"><div><b>공고 제목 3</b> <span class="muted">· 기관명 · 서울</span><br><span class="tag">Python</span><span class="tag">Django</span><span class="tag">백엔드</span></div><div style="text-align:right"><b>81점</b><br><span class="muted">마감 12/23</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e3e6ea;padding:7px 0"><div><b>공고 제목 4</b> <span class="muted">· 기관명 · 서울</span><br><span class="tag">Python</span><span class="tag">Django</span><span class="tag">백엔드</span></div><div style="text-align:right"><b>77점</b><br><span class="muted">마감 12/24</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e3e6ea;padding:7px 0"><div><b>공고 제목 5</b> <span class="muted">· 기관명 · 서울</span><br><span class="tag">Python</span><span class="tag">Django</span><span class="tag">백엔드</span></div><div style="text-align:right"><b>70점</b><br><span class="muted">마감 12/25</span></div></div>
+  </div></div>
+</div></div>
+<div class="notes"><h2>홈</h2><div class="route">/ · HomeView</div><ol><li><b><span class="nl">1</span></b><span>비로그인: 서비스 소개 + 회원가입·공고 보기 버튼만 노출 (②③ 영역 숨김)</span></li><li><b><span class="nl">2</span></b><span>로그인: 마감 7일 이내 지원 건. 클릭 시 지원 상세로 이동</span></li><li><b><span class="nl">3</span></b><span>로그인: 맞춤 추천 공고 + 일치 키워드. 프로필 미입력 시 '프로필 설정하기' 안내 카드로 대체</span></li></ol><div class="api">API
+GET /dashboard/  (upcoming)
+GET /job-posting-recommendations/</div></div></div><div class="frame" id="wf-02-login-signup"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="btn s">로그인</span><span class="btn s p">회원가입</span></div>
+<div class="main" style="display:flex;gap:40px;justify-content:center;padding-top:50px">
+ <div class="box" style="width:400px;padding:28px"><span class="n" style="top:-10px;left:-10px">1</span><div class="h1">로그인</div>
+  <div class="col"><div><div class="lbl">아이디</div><div class="in ">아이디</div></div><div><div class="lbl">비밀번호</div><div class="in ">••••••••</div></div>
+  <div style="color:#c0392b;font-size:12px">⚠ 아이디 또는 비밀번호를 확인해 주세요</div><span class="n" style="top:186px;left:-10px">2</span>
+  <span class="btn p" style="width:100%">로그인</span>
+  <div class="muted" style="text-align:center">계정이 없나요? <u>회원가입</u></div></div></div>
+ <div class="box" style="width:400px;padding:28px"><span class="n" style="top:-10px;left:-10px">3</span><div class="h1">회원가입</div>
+  <div class="col"><div><div class="lbl">아이디</div><div class="in ">4~20자 영문·숫자</div></div><div><div class="lbl">비밀번호</div><div class="in ">8자 이상</div></div><div><div class="lbl">비밀번호 확인</div><div class="in "></div></div>
+  <span class="btn p" style="width:100%">가입하기</span></div></div>
+</div></div>
+<div class="notes"><h2>로그인 · 회원가입</h2><div class="route">/login · LoginView  |  /signup · SignupView</div><ol><li><b><span class="nl">1</span></b><span>진입 시 CSRF 쿠키 발급. 성공 시 redirect 쿼리 경로 또는 홈으로 이동</span></li><li><b><span class="nl">2</span></b><span>실패 시 폼 아래 오류 메시지, 비밀번호 칸 비움</span></li><li><b><span class="nl">3</span></b><span>가입 성공 → 로그인 화면으로 이동 + '가입이 완료되었어요' 토스트. 비밀번호 확인 불일치는 프런트에서 먼저 검사</span></li></ol><div class="api">API
+GET  /auth/csrf/
+POST /auth/login/
+POST /auth/signup/</div></div></div><div class="frame" id="wf-03-profile"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="h1">마이페이지</div>
+ <div class="box" style="width:760px;padding:24px"><span class="n" style="top:-10px;left:-10px">1</span>
+  <div class="row"><div style="flex:1"><div><div class="lbl">전공</div><div class="in ">컴퓨터공학</div></div></div><div style="flex:1"><div><div class="lbl">희망 직무</div><div class="in ">백엔드 개발자</div></div></div></div>
+  <div style="margin-top:14px"><div class="lbl">보유 기술</div><div class="in" style="height:auto;min-height:40px;padding:6px 8px;color:#2d3440">
+   <span class="tag">Python ×</span><span class="tag">Django ×</span><span class="tag">Vue ×</span><span class="tag">MySQL ×</span><span class="muted">&nbsp;입력 후 Enter</span></div></div><span class="n" style="top:92px;left:-10px">2</span>
+  <div style="margin-top:14px"><div class="lbl">자격증</div><div class="in" style="height:auto;min-height:40px;padding:6px 8px;color:#2d3440"><span class="tag">정보처리기사 ×</span><span class="tag">SQLD ×</span></div></div>
+  <div style="margin-top:14px"><div><div class="lbl">목표</div><div class="in ta">상반기 공채 서류 합격률 50%</div></div></div>
+  <div style="margin-top:18px;text-align:right"><span class="btn">취소</span> <span class="btn p">저장</span></div><span class="n" style="top:346px;left:690px">3</span>
+ </div></div></div>
+<div class="notes"><h2>마이페이지 (프로필)</h2><div class="route">/profile · ProfileView</div><ol><li><b><span class="nl">1</span></b><span>전공·희망 직무는 채용공고 추천 점수(60%)에 사용됨을 안내 문구로 표시</span></li><li><b><span class="nl">2</span></b><span>기술·자격증은 태그 입력 컴포넌트(TagInput). 추천 점수 40%에 사용</span></li><li><b><span class="nl">3</span></b><span>저장 시 PATCH, 성공 토스트. 저장 후 홈 추천 영역이 갱신됨</span></li></ol><div class="api">API
+GET   /profile/
+PATCH /profile/</div></div></div><div class="frame" id="wf-04-experience-list"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav on">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div style="display:flex;justify-content:space-between"><div class="h1">경험 보관함 <span class="muted">12건</span></div><span class="btn p">+ 경험 등록</span><span class="n" style="top:-8px;left:1050px">3</span></div>
+ <div class="row" style="margin-bottom:16px;position:relative"><span class="n" style="top:-10px;left:-10px">1</span><div class="in" style="flex:1">제목·키워드 검색</div><div class="in" style="width:160px">분류 전체 ▾</div><div class="in" style="width:160px">역량 전체 ▾</div></div>
+ <div class="row" style="flex-wrap:wrap;position:relative"><span class="n" style="top:-10px;left:-10px">2</span><div class="box" style="width:248px"><span class="tag">프로젝트</span><div style="font-weight:700;margin:6px 0 2px">관통 PJT 추천 서비스</div>
+<div class="muted">SSAFY · 2026.11</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div><span class="tag">문제해결</span><span class="tag">협업</span></div>
+<div class="muted" style="margin-top:6px">✔ STAR 분석 완료</div></div><div class="box" style="width:248px"><span class="tag">인턴</span><div style="font-weight:700;margin:6px 0 2px">데이터 파이프라인 개선</div>
+<div class="muted">D사 · 2025.07~08</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div><span class="tag">문제해결</span><span class="tag">협업</span></div>
+<div class="muted" style="margin-top:6px">STAR 미분석</div></div><div class="box" style="width:248px"><span class="tag">동아리</span><div style="font-weight:700;margin:6px 0 2px">알고리즘 스터디 운영</div>
+<div class="muted">교내 · 2025.03~12</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div><span class="tag">문제해결</span><span class="tag">협업</span></div>
+<div class="muted" style="margin-top:6px">✔ STAR 분석 완료</div></div><div class="box" style="width:248px"><span class="tag">공모전</span><div style="font-weight:700;margin:6px 0 2px">공공데이터 앱</div>
+<div class="muted">행안부 · 2025.09</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div><span class="tag">문제해결</span><span class="tag">협업</span></div>
+<div class="muted" style="margin-top:6px">STAR 미분석</div></div><div class="box" style="width:248px"><span class="tag">아르바이트</span><div style="font-weight:700;margin:6px 0 2px">카페 재고관리 개선</div>
+<div class="muted">E카페 · 2024.06~12</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div><span class="tag">문제해결</span><span class="tag">협업</span></div>
+<div class="muted" style="margin-top:6px">STAR 미분석</div></div><div class="box" style="width:248px"><span class="tag">수상</span><div style="font-weight:700;margin:6px 0 2px">해커톤 우수상</div>
+<div class="muted">F재단 · 2025.05</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div><span class="tag">문제해결</span><span class="tag">협업</span></div>
+<div class="muted" style="margin-top:6px">✔ STAR 분석 완료</div></div></div>
+ <div class="box" style="position:absolute;right:30px;top:120px;width:400px;box-shadow:0 6px 20px rgba(0,0,0,.18)"><span class="n" style="top:-10px;left:-10px">4</span>
+  <div class="h2">경험 등록</div><div class="col">
+  <div class="row"><div style="flex:1"><div><div class="lbl">분류</div><div class="in ">프로젝트 ▾</div></div></div><div style="flex:1"><div><div class="lbl">소속</div><div class="in ">SSAFY</div></div></div></div>
+  <div><div class="lbl">제목</div><div class="in "></div></div><div class="row"><div style="flex:1"><div><div class="lbl">시작일</div><div class="in ">2026-11-01</div></div></div><div style="flex:1"><div><div class="lbl">종료일</div><div class="in ">2026-11-30</div></div></div></div>
+  <div><div class="lbl">역할</div><div class="in "></div></div><div><div class="lbl">성과 (수치 포함 권장)</div><div class="in ta"></div></div><div><div class="lbl">키워드</div><div class="in ">태그 입력</div></div>
+  <div style="text-align:right"><span class="btn">취소</span> <span class="btn p">등록</span></div></div></div>
+</div></div>
+<div class="notes"><h2>경험 보관함</h2><div class="route">/experiences · ExperienceListView</div><ol><li><b><span class="nl">1</span></b><span>검색어·분류·역량 필터. 쿼리스트링과 동기화(?q=&category=&competency=)</span></li><li><b><span class="nl">2</span></b><span>경험 카드 그리드. 클릭 시 경험 상세. STAR 분석 여부 표시</span></li><li><b><span class="nl">3</span></b><span>등록 버튼 → 우측 등록 폼(모달/드로어)</span></li><li><b><span class="nl">4</span></b><span>종료일 ≥ 시작일 검사, 필수값 누락 시 필드 아래 오류. 등록 성공 시 목록 맨 앞에 추가</span></li></ol><div class="api">API
+GET  /experiences/?category=&q=&competency=
+POST /experiences/</div></div></div><div class="frame" id="wf-05-experience-detail"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav on">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="muted">← 경험 보관함</div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 14px"><div class="h1" style="margin:0">관통 PJT 추천 서비스 <span class="tag">프로젝트</span></div><div><span class="btn">수정</span> <span class="btn">삭제</span></div><span class="n" style="top:-4px;left:960px">1</span></div>
+ <div class="row">
+  <div class="box" style="flex:1"><div class="h2">경험 원문</div>
+   <div class="muted">SSAFY · 2026.11.01 ~ 2026.11.30 · 역할: 백엔드</div>
+   <div class="lbl" style="margin-top:12px">성과</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div><div class="line" style="width:100%"></div>
+   <div class="lbl" style="margin-top:12px">키워드</div><span class="tag">Django</span><span class="tag">추천</span><span class="tag">협업</span></div>
+  <div class="box" style="flex:1.25"><span class="n" style="top:-10px;left:-10px">2</span>
+   <div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0">AI STAR 분석</div><div><span class="btn s">결과 수정</span> <span class="btn s p">다시 분석</span></div></div>
+   <div style="display:flex;gap:10px;margin-top:10px"><div style="width:30px;height:30px;border:1.5px solid #2d3440;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800">S</div><div style="flex:1"><div class="line" style="width:100%"></div><div class="line" style="width:75%"></div></div></div><div style="display:flex;gap:10px;margin-top:10px"><div style="width:30px;height:30px;border:1.5px solid #2d3440;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800">T</div><div style="flex:1"><div class="line" style="width:100%"></div><div class="line" style="width:75%"></div></div></div><div style="display:flex;gap:10px;margin-top:10px"><div style="width:30px;height:30px;border:1.5px solid #2d3440;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800">A</div><div style="flex:1"><div class="line" style="width:100%"></div><div class="line" style="width:75%"></div></div></div><div style="display:flex;gap:10px;margin-top:10px"><div style="width:30px;height:30px;border:1.5px solid #2d3440;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800">R</div><div style="flex:1"><div class="line" style="width:100%"></div><div class="line" style="width:75%"></div></div></div>
+   <div class="row" style="margin-top:12px">
+    <div style="flex:1"><div class="lbl">핵심 역량</div><span class="tag">문제해결</span><span class="tag">데이터 분석</span></div>
+    <div style="flex:1"><div class="lbl">강점</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div></div>
+    <div style="flex:1"><div class="lbl">보완점 · 확인 질문</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div></div></div><span class="n" style="top:250px;left:-10px">3</span>
+  </div></div>
+ <div class="box gray" style="margin-top:16px;display:flex;gap:12px;align-items:center"><span class="n" style="top:-10px;left:-10px">4</span><span class="muted">분석 전 상태:</span> 아직 STAR 분석이 없어요. <span class="btn s p">AI STAR 분석</span>
+  <span class="muted" style="margin-left:24px">로딩: 버튼 비활성 + "분석 중… (최대 30초)" · 실패: 토스트 + 기존 결과 유지</span></div>
+</div></div>
+<div class="notes"><h2>경험 상세 · STAR 분석</h2><div class="route">/experiences/:id · ExperienceDetailView</div><ol><li><b><span class="nl">1</span></b><span>수정·삭제는 본인만. 삭제 시 확인 모달 후 목록으로</span></li><li><b><span class="nl">2</span></b><span>STAR 결과 카드. '결과 수정' 시 각 항목 textarea로 전환 후 PATCH</span></li><li><b><span class="nl">3</span></b><span>보완점에는 AI가 만든 확인 질문(누락 수치 등)을 그대로 표시 — 수치를 지어내지 않음</span></li><li><b><span class="nl">4</span></b><span>분석 전/로딩/실패 상태. 502·504는 재시도 버튼, 기존 결과는 지우지 않음</span></li></ol><div class="api">API
+GET    /experiences/{id}/
+PATCH  /experiences/{id}/
+DELETE /experiences/{id}/
+GET·POST·PATCH
+       /experiences/{id}/analysis/</div></div></div><div class="frame" id="wf-06-application-list"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav on">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div style="display:flex;justify-content:space-between"><div class="h1">지원 관리</div><span class="btn p">+ 지원 추가</span><span class="n" style="top:-8px;left:1050px">3</span></div>
+ <div class="row" style="margin-bottom:14px;position:relative"><span class="n" style="top:-10px;left:-10px">1</span><span class="btn s p">전체 12</span><span class="btn s">지원 예정 3</span><span class="btn s">지원 완료 2</span><span class="btn s">서류 2</span><span class="btn s">필기 1</span><span class="btn s">면접 2</span><span class="btn s">최종 합격 1</span><span class="btn s">불합격 1</span></div>
+ <div class="box" style="padding:6px 14px"><span class="n" style="top:-10px;left:-10px">2</span><table><tr><th>기업</th><th>직무</th><th>상태</th><th>마감</th><th>등록일</th></tr><tr><td><b>A전자</b></td><td>백엔드</td><td><span class="tag">지원 예정</span></td><td>12/12 (D-2)</td><td>2026-12-01</td></tr><tr><td><b>B은행</b></td><td>IT 기획</td><td><span class="tag">서류</span></td><td>12/15 (D-5)</td><td>2026-11-28</td></tr><tr><td><b>C랩스</b></td><td>프론트엔드</td><td><span class="tag">면접</span></td><td>—</td><td>2026-11-20</td></tr><tr><td><b>D커머스</b></td><td>데이터 엔지니어</td><td><span class="tag">최종 합격</span></td><td>—</td><td>2026-11-02</td></tr><tr><td><b>E게임즈</b></td><td>서버</td><td><span class="tag">불합격</span></td><td>—</td><td>2026-10-30</td></tr></table></div>
+</div></div>
+<div class="notes"><h2>지원 관리 목록</h2><div class="route">/applications · ApplicationListView</div><ol><li><b><span class="nl">1</span></b><span>상태 탭 = ?status= 필터. 각 탭에 건수</span></li><li><b><span class="nl">2</span></b><span>행 클릭 → 지원 상세. 마감 D-3 이내는 굵게 강조</span></li><li><b><span class="nl">3</span></b><span>지원 추가 모달: 기업·직무·공고 URL·마감일·상태·인재상. 공고 상세에서 넘어오면 값이 미리 채워짐</span></li></ol><div class="api">API
+GET  /applications/?status=
+POST /applications/</div></div></div><div class="frame" id="wf-07-application-detail"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav on">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="muted">← 지원 관리</div>
+ <div class="row" style="margin-top:8px">
+  <div class="box" style="width:380px"><span class="n" style="top:-10px;left:-10px">1</span><div class="h2">B은행 · IT 기획</div>
+   <div class="col" style="gap:8px;font-size:13px"><div>상태 <span class="tag">서류</span></div><div>마감 2026-12-15 (D-5)</div><div>공고 <u>원문 링크 ↗</u></div>
+   <div class="lbl" style="margin-top:4px">기업 인재상</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div></div>
+   <div style="margin-top:12px"><span class="btn s">수정</span> <span class="btn s">삭제</span></div>
+   <div class="col" style="margin-top:16px">
+    <span class="btn p">자기소개서 작성 →</span><span class="n" style="top:370px;left:-10px">4</span>
+    <span class="btn">면접 준비·복기 → <span class="muted">&nbsp;(심화)</span></span></div></div>
+  <div class="box" style="flex:1"><span class="n" style="top:-10px;left:-10px">2</span><div style="display:flex;justify-content:space-between"><div class="h2">전형 타임라인</div><span class="btn s p">+ 전형 추가</span><span class="n" style="top:-6px;left:620px">3</span></div>
+   <div class="tl" style="margin-top:10px">
+   <div style="position:relative;margin-bottom:18px"><span class="dot"></span><b>지원 완료</b> <span class="tag">pass</span> <span class="muted">2026-12-01</span><div style="width:60%"><div class="line" style="width:100%"></div></div><span class="muted">수정 · 삭제</span></div><div style="position:relative;margin-bottom:18px"><span class="dot"></span><b>서류</b> <span class="tag">pending</span> <span class="muted">결과 발표 12/20</span><div style="width:60%"><div class="line" style="width:100%"></div></div><span class="muted">수정 · 삭제</span></div><div style="position:relative;margin-bottom:18px"><span class="dot"></span><b>필기</b> <span class="tag">—</span> <span class="muted">미정</span><div style="width:60%"><div class="line" style="width:100%"></div></div><span class="muted">수정 · 삭제</span></div>
+   </div>
+   <div class="box gray" style="margin-top:6px"><div class="row"><div><div class="lbl">단계</div><div class="in ">면접 ▾</div></div><div><div class="lbl">일정</div><div class="in ">2026-12-27 14:00</div></div><div><div class="lbl">결과</div><div class="in ">대기 ▾</div></div></div><div style="margin-top:8px"><div><div class="lbl">메모</div><div class="in "></div></div></div>
+   <div style="text-align:right;margin-top:8px"><span class="btn s">취소</span> <span class="btn s p">저장</span></div></div>
+  </div></div></div></div>
+<div class="notes"><h2>지원 상세 · 전형 타임라인</h2><div class="route">/applications/:id · ApplicationDetailView</div><ol><li><b><span class="nl">1</span></b><span>지원 기본 정보. 상태 변경은 수정 폼에서. 삭제 시 전형·자소서·면접 기록도 함께 삭제됨을 확인 모달로 경고</span></li><li><b><span class="nl">2</span></b><span>전형 이력을 일정순 타임라인으로. 결과 pending/pass/fail 배지</span></li><li><b><span class="nl">3</span></b><span>전형 추가 인라인 폼(회색 박스)</span></li><li><b><span class="nl">4</span></b><span>자기소개서 화면 / 면접 화면(심화) 진입</span></li></ol><div class="api">API
+GET·PATCH·DELETE /applications/{id}/
+GET·POST /applications/{id}/stages/
+PATCH·DELETE
+  /applications/{id}/stages/{stage_id}/</div></div></div><div class="frame" id="wf-08-essay"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav on">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="muted">← B은행 · IT 기획</div><div class="h1" style="margin-top:6px">자기소개서</div>
+ <div class="row">
+  <div class="box" style="width:210px;padding:10px"><span class="n" style="top:-10px;left:-10px">1</span><div class="lbl">문항</div>
+   <div class="box gray" style="padding:8px;margin-bottom:6px;font-size:12.5px">1. 지원 동기</div><div class="box" style="padding:8px;margin-bottom:6px;font-size:12.5px">2. 협업 경험</div><div class="box" style="padding:8px;margin-bottom:6px;font-size:12.5px">3. 문제 해결 경험</div>
+   <span class="btn s" style="width:100%">+ 문항 추가</span></div>
+  <div class="box" style="flex:1"><span class="n" style="top:-10px;left:-10px">2</span><div><div class="lbl">문항</div><div class="in ">2. 팀 프로젝트에서 갈등을 해결한 경험을 서술하시오. (700자)</div></div>
+   <div style="margin-top:10px"><div class="lbl">초안 <span class="muted">· 412 / 700자</span></div><div class="in ta" style="height:250px;color:#2d3440;display:block"><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div></div></div>
+   <div class="lbl" style="margin-top:10px">사용 경험</div><span class="tag">관통 PJT 추천 서비스 ×</span><span class="n" style="top:402px;left:-10px">3</span>
+   <div style="text-align:right;margin-top:10px"><span class="btn">임시 저장</span> <span class="btn p">저장</span></div></div>
+  <div class="box" style="width:330px"><span class="n" style="top:-10px;left:-10px">4</span><div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0">AI 경험 추천</div><span class="btn s p">추천 받기</span></div>
+   <div class="lbl" style="margin-top:10px">문항 요구 역량</div><span class="tag">협업</span><span class="tag">갈등 조정</span><span class="tag">커뮤니케이션</span>
+   <div class="box" style="margin-top:10px;padding:10px"><b>1. 관통 PJT 추천 서비스</b> <div class="lbl" style="margin-top:4px">추천 이유</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="lbl">작성 방향</div><div class="line" style="width:100%"></div><div style="text-align:right"><span class="btn s">이 경험 사용</span></div></div><div class="box" style="margin-top:10px;padding:10px"><b>2. 알고리즘 스터디 운영</b> <span class='tag d'>중복 · 1번 문항 사용</span><div class="lbl" style="margin-top:4px">추천 이유</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="lbl">작성 방향</div><div class="line" style="width:100%"></div><div style="text-align:right"><span class="btn s">이 경험 사용</span></div></div><div class="box" style="margin-top:10px;padding:10px"><b>3. 데이터 파이프라인 개선</b> <div class="lbl" style="margin-top:4px">추천 이유</div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="lbl">작성 방향</div><div class="line" style="width:100%"></div><div style="text-align:right"><span class="btn s">이 경험 사용</span></div></div>
+  </div></div></div></div>
+<div class="notes"><h2>자기소개서 · 경험 추천</h2><div class="route">/applications/:id/essays · EssayView</div><ol><li><b><span class="nl">1</span></b><span>지원 건의 문항 목록. 선택한 문항이 가운데 편집기에 열림</span></li><li><b><span class="nl">2</span></b><span>문항·초안 편집. 글자 수 표시. 저장 시 POST(신규)/PATCH(기존)</span></li><li><b><span class="nl">3</span></b><span>선택한 경험 칩. '이 경험 사용' 클릭 시 추가, × 로 제거 → experience_ids로 저장</span></li><li><b><span class="nl">4</span></b><span>추천 받기 → 요구 역량 + 최대 3건(이유·방향). 같은 회사 다른 문항에서 쓴 경험은 빨간 '중복' 배지. 경험 0건이면 경험 등록 안내</span></li></ol><div class="api">API
+GET·POST /applications/{id}/essays/
+PATCH /applications/{id}/essays/{essay_id}/
+POST /applications/{id}/essay-matches/</div></div></div><div class="frame" id="wf-09-job-list"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav on">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="h1">채용공고 <span class="muted">총 523건 · 수집일 2026-12-21</span></div>
+ <div class="box gray" style="margin-bottom:16px"><span class="n" style="top:-10px;left:-10px">1</span><div class="h2">홍길동 님 맞춤 추천</div>
+  <div class="row"><div class="box" style="flex:1;padding:10px"><b>추천 공고 1</b><div class="muted">기관 · 서울</div><div style="margin-top:4px"><span class="tag">Python</span><span class="tag">백엔드</span></div><div style="margin-top:4px;font-weight:700">92점</div></div><div class="box" style="flex:1;padding:10px"><b>추천 공고 2</b><div class="muted">기관 · 서울</div><div style="margin-top:4px"><span class="tag">Python</span><span class="tag">백엔드</span></div><div style="margin-top:4px;font-weight:700">88점</div></div><div class="box" style="flex:1;padding:10px"><b>추천 공고 3</b><div class="muted">기관 · 서울</div><div style="margin-top:4px"><span class="tag">Python</span><span class="tag">백엔드</span></div><div style="margin-top:4px;font-weight:700">81점</div></div><div class="box" style="flex:1;padding:10px"><b>추천 공고 4</b><div class="muted">기관 · 서울</div><div style="margin-top:4px"><span class="tag">Python</span><span class="tag">백엔드</span></div><div style="margin-top:4px;font-weight:700">77점</div></div><div class="box" style="flex:1;padding:10px"><b>추천 공고 5</b><div class="muted">기관 · 서울</div><div style="margin-top:4px"><span class="tag">Python</span><span class="tag">백엔드</span></div><div style="margin-top:4px;font-weight:700">70점</div></div></div></div>
+ <div class="row" style="margin-bottom:12px;position:relative"><span class="n" style="top:-10px;left:-10px">2</span><div class="in" style="flex:1">제목·기관·직종 검색</div><div class="in" style="width:130px">직종 ▾</div><div class="in" style="width:120px">지역 ▾</div><div class="in" style="width:120px">경력 ▾</div><div class="in" style="width:130px">접수 중 ▾</div></div>
+ <div class="box" style="padding:6px 14px"><span class="n" style="top:-10px;left:-10px">3</span><table><tr><th>공고</th><th>직종</th><th>지역</th><th>경력</th><th>상태</th><th>마감</th></tr><tr><td><b>공고 제목 1</b><br><span class="muted">기관명 1</span></td><td>소프트웨어 개발</td><td>서울</td><td>경력무관</td><td><span class="tag">접수 중</span></td><td>12/19</td></tr><tr><td><b>공고 제목 2</b><br><span class="muted">기관명 2</span></td><td>소프트웨어 개발</td><td>서울</td><td>경력무관</td><td><span class="tag">접수 중</span></td><td>12/20</td></tr><tr><td><b>공고 제목 3</b><br><span class="muted">기관명 3</span></td><td>소프트웨어 개발</td><td>서울</td><td>경력무관</td><td><span class="tag">접수 중</span></td><td>12/21</td></tr><tr><td><b>공고 제목 4</b><br><span class="muted">기관명 4</span></td><td>소프트웨어 개발</td><td>서울</td><td>경력무관</td><td><span class="tag">접수 중</span></td><td>12/22</td></tr><tr><td><b>공고 제목 5</b><br><span class="muted">기관명 5</span></td><td>소프트웨어 개발</td><td>서울</td><td>경력무관</td><td><span class="tag">접수 중</span></td><td>12/23</td></tr></table>
+  <div style="text-align:center;margin-top:10px"><span class="btn s">‹</span> <span class="btn s p">1</span> <span class="btn s">2</span> <span class="btn s">3</span> <span class="btn s">›</span></div></div>
+</div></div>
+<div class="notes"><h2>채용공고 목록 · 맞춤 추천</h2><div class="route">/jobs · JobListView</div><ol><li><b><span class="nl">1</span></b><span>로그인 시에만 표시. 일치 키워드를 태그로. 프로필 미입력이면 '프로필 설정' 안내, 접수 중 후보 없으면 빈 상태</span></li><li><b><span class="nl">2</span></b><span>검색·필터는 쿼리스트링(?q=&status=&region=&career=)과 동기화 → 새로고침·공유해도 유지</span></li><li><b><span class="nl">3</span></b><span>목록 + 페이지네이션. API 장애 시 마지막 수집본과 수집일 표시</span></li></ol><div class="api">API
+GET /job-postings/?q=&status=&region=&career=
+GET /job-posting-recommendations/</div></div></div><div class="frame" id="wf-10-job-detail"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav on">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="muted">← 채용공고</div>
+ <div class="row" style="margin-top:8px">
+  <div class="box" style="flex:1;padding:22px"><span class="n" style="top:-10px;left:-10px">1</span><span class="tag">접수 중</span><div class="h1" style="margin-top:6px">공고 제목 — 백엔드 개발자 채용</div>
+   <table style="width:520px"><tr><th style="width:120px">기관</th><td>기관명</td></tr><tr><th style="width:120px">직종</th><td>소프트웨어 개발</td></tr><tr><th style="width:120px">근무지역</th><td>서울 강남구</td></tr><tr><th style="width:120px">경력</th><td>경력무관</td></tr><tr><th style="width:120px">접수기간</th><td>2026-12-10 ~ 2026-12-24</td></tr></table>
+   <div style="margin-top:14px"><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div></div>
+   <div style="margin-top:14px;position:relative"><span class="btn">공고 원문 보기 ↗</span><span class="n" style="top:-10px;left:-14px">2</span></div></div>
+  <div class="col" style="width:330px">
+   <div class="box"><span class="n" style="top:-10px;left:-10px">3</span><div class="h2">나와의 일치도 <span style="float:right">88점</span></div>
+    <div class="lbl">일치 키워드</div><span class="tag">Python</span><span class="tag">Django</span><span class="tag">백엔드</span>
+    <div class="muted" style="margin-top:8px">희망 직무 일치 60% · 기술·경험 역량 40%</div></div>
+   <div class="box"><span class="n" style="top:-10px;left:-10px">4</span><span class="btn p" style="width:100%">지원 관리에 추가</span><div class="muted" style="margin-top:6px">기업·직무·마감일·URL이 미리 채워진 지원 등록 폼이 열립니다</div></div>
+  </div></div></div></div>
+<div class="notes"><h2>채용공고 상세</h2><div class="route">/jobs/:id · JobDetailView</div><ol><li><b><span class="nl">1</span></b><span>공고 기본 정보. 상세 본문은 허용 범위만 표시</span></li><li><b><span class="nl">2</span></b><span>잡알리오·클린아이 등 출처별 공고 원문 링크를 새 탭으로 열기</span></li><li><b><span class="nl">3</span></b><span>로그인 시에만 일치도·근거 표시</span></li><li><b><span class="nl">4</span></b><span>비로그인이면 '로그인하고 지원 관리하기' → /login?redirect=/jobs/:id</span></li></ol><div class="api">API
+GET /job-postings/{id}/
+POST /applications/ (job_posting_id)</div></div></div><div class="frame" id="wf-11-post-list"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav on">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div style="display:flex;justify-content:space-between"><div class="h1">취업 정보 커뮤니티</div><span class="btn p">글쓰기</span><span class="n" style="top:-8px;left:1050px">3</span></div>
+ <div class="row" style="margin-bottom:12px;position:relative"><span class="n" style="top:-10px;left:-10px">1</span><span class="btn s p">전체</span><span class="btn s">정보</span><span class="btn s">후기</span><span class="btn s">질문</span><span class="sp"></span><div class="in" style="width:300px">제목·내용 검색</div></div>
+ <div class="box" style="padding:6px 14px"><span class="n" style="top:-10px;left:-10px">2</span><table><tr><th style="width:80px">분류</th><th>제목 [댓글]</th><th style="width:120px">작성자</th><th style="width:90px">작성일</th></tr><tr><td><span class="tag">후기</span></td><td><b>A전자 서류 합격 후기</b> <span class="muted">[4]</span></td><td>user1</td><td>12/9</td></tr><tr><td><span class="tag">정보</span></td><td><b>상반기 IT 공채 일정 정리</b> <span class="muted">[7]</span></td><td>user2</td><td>12/8</td></tr><tr><td><span class="tag">질문</span></td><td><b>포트폴리오 분량 질문</b> <span class="muted">[2]</span></td><td>user3</td><td>12/7</td></tr><tr><td><span class="tag">후기</span></td><td><b>B은행 면접 후기</b> <span class="muted">[5]</span></td><td>user4</td><td>12/6</td></tr></table></div>
+ <div class="box gray" style="margin-top:14px;font-size:13px">⚠ 개인 지원 기록·자소서·경험은 공개되지 않습니다. 커뮤니티에는 직접 작성한 글만 공개됩니다.</div>
+</div></div>
+<div class="notes"><h2>커뮤니티 목록</h2><div class="route">/community · PostListView</div><ol><li><b><span class="nl">1</span></b><span>분류 탭 + 검색(?q=)</span></li><li><b><span class="nl">2</span></b><span>목록은 비로그인도 열람 가능</span></li><li><b><span class="nl">3</span></b><span>글쓰기: 비로그인이면 로그인으로 이동. 작성 폼은 /community/new (PostFormView) — 제목·분류·본문</span></li></ol><div class="api">API
+GET  /posts/?q=
+POST /posts/</div></div></div><div class="frame" id="wf-12-post-detail"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav on">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="muted">← 커뮤니티</div>
+ <div class="box" style="margin-top:8px;padding:22px"><span class="n" style="top:-10px;left:-10px">1</span><span class="tag">후기</span>
+  <div style="display:flex;justify-content:space-between"><div class="h1" style="margin:6px 0">A전자 서류 합격 후기</div><div><span class="btn s">수정</span> <span class="btn s">삭제</span></div></div>
+  <div class="muted">user1 · 2026-12-09 14:20</div><div style="margin-top:12px"><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div><div class="line" style="width:100%"></div><div class="line" style="width:92%"></div><div class="line" style="width:70%"></div></div></div>
+ <div class="box" style="margin-top:14px"><span class="n" style="top:-10px;left:-10px">2</span><div class="h2">댓글 4</div>
+  <div style="border-bottom:1px solid #e3e6ea;padding:8px 0;display:flex;justify-content:space-between"><div><b>user5</b> <span class="muted">12/09</span><div style="width:520px"><div class="line" style="width:100%"></div></div></div><div></div></div><div style="border-bottom:1px solid #e3e6ea;padding:8px 0;display:flex;justify-content:space-between"><div><b>홍길동 (나)</b> <span class="muted">12/09</span><div style="width:520px"><div class="line" style="width:100%"></div></div></div><div><span class="btn s">수정</span> <span class="btn s">삭제</span></div></div><div style="border-bottom:1px solid #e3e6ea;padding:8px 0;display:flex;justify-content:space-between"><div><b>user7</b> <span class="muted">12/09</span><div style="width:520px"><div class="line" style="width:100%"></div></div></div><div><span class="btn s" style="border-color:#c0392b;color:#c0392b">관리자 삭제</span></div></div>
+  <div class="row" style="margin-top:10px;position:relative"><span class="n" style="top:-10px;left:-12px">3</span><div class="in" style="flex:1">댓글을 입력하세요</div><span class="btn p">등록</span></div></div>
+</div></div>
+<div class="notes"><h2>커뮤니티 상세 · 댓글</h2><div class="route">/community/:id · PostDetailView</div><ol><li><b><span class="nl">1</span></b><span>수정·삭제 버튼은 작성자 본인에게만, 관리자에게는 '삭제'만 노출 (최종 권한은 서버 403 기준)</span></li><li><b><span class="nl">2</span></b><span>댓글 목록. 본인 댓글은 수정·삭제, 관리자는 모든 댓글 '관리자 삭제'</span></li><li><b><span class="nl">3</span></b><span>비로그인 시 입력창 대신 '로그인 후 댓글을 남길 수 있어요' + 로그인 버튼</span></li></ol><div class="api">API
+GET·PATCH·DELETE /posts/{id}/
+GET·POST /posts/{id}/comments/
+PATCH·DELETE
+  /posts/{id}/comments/{comment_id}/</div></div></div><div class="frame" id="wf-13-dashboard"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav">지원 관리</span><span class="nav">커뮤니티</span><span class="nav on">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="h1">취업 활동 대시보드 <span class="tag">권장 F06</span></div>
+ <div class="row" style="position:relative"><span class="n" style="top:-10px;left:-10px">1</span><div class="box" style="flex:1"><div class="muted">전체 지원</div><div style="font-size:24px;font-weight:800">12건</div><div class="muted"></div></div><div class="box" style="flex:1"><div class="muted">진행 중</div><div style="font-size:24px;font-weight:800">5건</div><div class="muted"></div></div><div class="box" style="flex:1"><div class="muted">서류 합격률</div><div style="font-size:24px;font-weight:800">60%</div><div class="muted">3 / 5 (결과 확정 건)</div></div><div class="box" style="flex:1"><div class="muted">면접 합격률</div><div style="font-size:24px;font-weight:800">50%</div><div class="muted">1 / 2 (결과 확정 건)</div></div></div>
+ <div class="row" style="margin-top:14px">
+  <div class="box" style="flex:1"><span class="n" style="top:-10px;left:-10px">2</span><div class="h2">단계별 현황</div><div style="display:flex;gap:18px;align-items:flex-end;height:180px;padding:0 10px"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="bar" style="width:46px;height:150px"></div><span class="muted">지원</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="bar" style="width:46px;height:110px"></div><span class="muted">서류</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="bar" style="width:46px;height:70px"></div><span class="muted">필기</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="bar" style="width:46px;height:50px"></div><span class="muted">면접</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="bar" style="width:46px;height:20px"></div><span class="muted">합격</span></div></div></div>
+  <div class="box" style="flex:1"><div class="h2">직무·역량 분포</div><div style="display:flex;gap:20px;align-items:center"><div class="img" style="width:150px;height:150px;border-radius:50%">도넛 차트</div><div class="col" style="gap:6px;font-size:13px"><div>백엔드 6</div><div>데이터 3</div><div>IT 기획 2</div><div>기타 1</div></div></div></div>
+  <div class="box" style="flex:1"><div class="h2">경험 활용 빈도</div><div style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12.5px"><span style="width:110px">관통 PJT</span><div class="bar" style="height:12px;width:150px"></div>5</div><div style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12.5px"><span style="width:110px">스터디 운영</span><div class="bar" style="height:12px;width:90px"></div>3</div><div style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12.5px"><span style="width:110px">인턴</span><div class="bar" style="height:12px;width:60px"></div>2</div><div style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12.5px"><span style="width:110px">공모전</span><div class="bar" style="height:12px;width:30px"></div>1</div></div>
+ </div>
+ <div class="box gray" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center"><span class="n" style="top:-10px;left:-10px">3</span><div><b>AI 전략 리포트</b> <span class="tag">심화 F07</span> <span class="muted">· 마지막 생성 12/23 · 이력 3건</span></div><span class="btn p">리포트 생성 →</span></div>
+</div></div>
+<div class="notes"><h2>대시보드 · 전략 리포트 (권장·심화)</h2><div class="route">/dashboard · DashboardView  |  /reports · StrategyReportView</div><ol><li><b><span class="nl">1</span></b><span>합격률 분모 = 해당 단계 결과가 확정된 건수. 카드 아래에 분자/분모 함께 표시</span></li><li><b><span class="nl">2</span></b><span>Chart.js (vue-chartjs) 막대·도넛·가로 막대. 데이터 없으면 '지원 기록을 추가해 주세요' 빈 상태</span></li><li><b><span class="nl">3</span></b><span>심화: /reports 에서 생성·이력 조회. 관측 수치·표본 수를 근거로 표시, 합불 원인을 단정하지 않음</span></li></ol><div class="api">API
+GET /dashboard/
+GET·POST /strategy-reports/</div></div></div><div class="frame" id="wf-14-interview"><div class="screen"><div class="hdr"><span class="logo">Career.zip</span><span class="nav">채용공고</span><span class="nav">경험 보관함</span><span class="nav on">지원 관리</span><span class="nav">커뮤니티</span><span class="nav">대시보드</span><span class="sp"></span><span class="nav">홍길동 님</span><span class="btn s">로그아웃</span></div>
+<div class="main"><div class="muted">← C랩스 · 프론트엔드</div><div class="h1" style="margin-top:6px">면접 준비·복기 <span class="tag">심화 F10·F11</span></div>
+ <div class="row">
+  <div class="box" style="flex:1"><span class="n" style="top:-10px;left:-10px">1</span><div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0">AI 예상 면접 질문</div><span class="btn s p">질문 생성</span></div>
+   <div class="lbl" style="margin-top:10px">사용할 경험 선택</div><span class="tag">☑ 관통 PJT</span><span class="tag">☑ 인턴</span><span class="tag">☐ 스터디</span>
+   <div class="box" style="margin-top:10px;padding:10px"><b>Q1.</b> <div class="line" style="width:100%"></div><div class="lbl">꼬리질문</div><div class="line" style="width:80%"></div><div class="lbl">질문 의도</div><div class="line" style="width:60%"></div></div><div class="box" style="margin-top:10px;padding:10px"><b>Q2.</b> <div class="line" style="width:100%"></div><div class="lbl">꼬리질문</div><div class="line" style="width:80%"></div><div class="lbl">질문 의도</div><div class="line" style="width:60%"></div></div><div class="box" style="margin-top:10px;padding:10px"><b>Q3.</b> <div class="line" style="width:100%"></div><div class="lbl">꼬리질문</div><div class="line" style="width:80%"></div><div class="lbl">질문 의도</div><div class="line" style="width:60%"></div></div></div>
+  <div class="box" style="flex:1"><span class="n" style="top:-10px;left:-10px">2</span><div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0">복기 노트 <span class="muted">🔒 비공개</span></div><span class="btn s p">+ 노트 추가</span></div>
+   <div class="row" style="margin-top:10px"><span class="btn s p">12/27 1차</span><span class="btn s">01/05 2차</span></div>
+   <div class="col" style="margin-top:10px"><div><div class="lbl">면접 일자</div><div class="in ">2026-12-27</div></div><div><div class="lbl">실제 질문</div><div class="in ta"></div></div><div><div class="lbl">내 답변</div><div class="in ta"></div></div>
+   <div class="row"><div style="flex:1"><div><div class="lbl">잘한 점</div><div class="in "></div></div></div><div style="flex:1"><div><div class="lbl">보완점</div><div class="in "></div></div></div></div>
+   <div style="text-align:right"><span class="btn s">삭제</span> <span class="btn s p">저장</span></div></div></div>
+ </div></div></div>
+<div class="notes"><h2>면접 준비 · 복기 노트 (심화)</h2><div class="route">/applications/:id/interview · InterviewView</div><ol><li><b><span class="nl">1</span></b><span>지원 직무·공고 요약 + 선택 경험으로 질문·꼬리질문·의도 생성. 생성 이력은 지원 건별 저장</span></li><li><b><span class="nl">2</span></b><span>면접일별 탭. 비공개 기록이며 지원 소유자만 접근. 필수 기능 안정화 후 진행</span></li></ol><div class="api">API
+GET·POST /applications/{id}/interview-question-sets/
+GET·POST /applications/{id}/interview-notes/
+PATCH·DELETE …/interview-notes/{note_id}/</div></div></div></body></html>

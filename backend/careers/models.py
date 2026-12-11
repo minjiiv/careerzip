@@ -1,0 +1,21 @@
+from django.db import models
+
+
+class JobPosting(models.Model):
+    source = models.CharField(max_length=50)
+    provider_id = models.CharField(max_length=100)
+    title = models.CharField(max_length=255)
+    organization = models.CharField(max_length=200)
+    job_category = models.CharField(max_length=150, blank=True)
+    region = models.CharField(max_length=100, blank=True)
+    career = models.CharField(max_length=100, blank=True)
+    open_date = models.DateField(null=True, blank=True)
+    deadline = models.DateField(null=True, blank=True)
+    source_url = models.URLField(max_length=500, blank=True)
+    keywords = models.JSONField(default=list, blank=True)
+    fetched_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("source", "provider_id"), name="unique_job_posting_source_id")
+        ]

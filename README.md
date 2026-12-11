@@ -1,6 +1,29 @@
-# 13-pjt
+# 12-pjt
 
 
+
+## Career.zip 기획·설계 산출물
+
+| WBS | 산출물 |
+|---|---|
+| 1.1 | [요구사항·우선순위·Git 협업 규칙](docs/planning/requirements-git.md) |
+| 1.3 | [Django 백엔드 구성](docs/backend/django-structure.md) · [ERD](docs/design/erd/README.md) · [REST API 명세](docs/backend/api-spec.md) |
+| 1.4 | [Vue 프런트엔드 구성](docs/frontend/vue-structure.md) · [유스케이스](docs/design/usecase/README.md) · [화면 설계](docs/design/wireframes/README.md) |
+
+## 백엔드 실행
+
+저장소 루트에서 Python 3.11로 실행합니다.
+
+```powershell
+python -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+./.venv/Scripts/python.exe backend/manage.py migrate
+./.venv/Scripts/python.exe backend/manage.py runserver
+```
+
+필요한 경우 루트의 `.env.example`을 `.env`로 복사해 값을 설정합니다. 잡알리오·클린아이 수집의 인증키는 `DATA_GO_KR_API_KEY`입니다. `collect_jobs.py`의 수집본은 정규화된 JSON이며, 제출용 Django fixture는 로드 검증 후 준비합니다.
+
+Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf/`로 토큰을 받은 뒤 변경 요청에 `X-CSRFToken`을 보냅니다. 로그인 후에는 갱신된 CSRF 쿠키의 값을 사용합니다. 현재 API는 인증·프로필, 경험 등록/조회/수정/삭제 및 분류·텍스트 검색, 지원·전형 기록을 제공합니다. 경험 역량 필터는 STAR 분석 모델과 연동할 때 구현합니다.
 
 ## Getting started
 
@@ -15,14 +38,14 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 
 ```
 cd existing_repo
-git remote add origin https://lab.ssafy.com/rlathwjd4744/13-pjt.git
+git remote add origin https://lab.ssafy.com/rlathwjd4744/12-pjt.git
 git branch -M master
 git push -uf origin master
 ```
 
 ## Integrate with your tools
 
-* [Set up project integrations](https://lab.ssafy.com/rlathwjd4744/13-pjt/-/settings/integrations)
+* [Set up project integrations](https://lab.ssafy.com/rlathwjd4744/12-pjt/-/settings/integrations)
 
 ## Collaborate with your team
 
