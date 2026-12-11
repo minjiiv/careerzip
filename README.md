@@ -25,6 +25,14 @@ python -m venv .venv
 
 Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf/`로 토큰을 받은 뒤 변경 요청에 `X-CSRFToken`을 보냅니다. 로그인 후에는 갱신된 CSRF 쿠키의 값을 사용합니다. 현재 API는 인증·프로필, 경험 등록/조회/수정/삭제 및 분류·텍스트 검색, 지원·전형 기록을 제공합니다. 경험 역량 필터는 STAR 분석 모델과 연동할 때 구현합니다.
 
+기존 수집본에서 잡알리오 공고 500건 이상을 검증하고 로컬 DB에 적재하려면 마이그레이션 후 아래 명령을 실행합니다.
+
+```powershell
+./.venv/Scripts/python.exe backend/manage.py import_job_postings data/job_postings_partial.json --source alio
+```
+
+공고 목록과 상세는 `/api/v1/job-postings/`에서 조회합니다. 목록은 `?search=검색어`를 지원합니다. 로그인한 사용자는 `/api/v1/job-posting-recommendations/`에서 접수 중인 공고 추천을 최대 5건 받을 수 있습니다. 현재 추천은 프로필의 희망 직무와 기술을 사용합니다.
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
