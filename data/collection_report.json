@@ -1,0 +1,159 @@
+{
+  "fetched_at": "2026-12-10T17:07:05+09:00",
+  "errors": [
+    "클린아이 007005: ValueError"
+  ],
+  "cleaneye_regions": {
+    "007001": {
+      "returned": 81,
+      "active": 80,
+      "regions": [
+        "서울특별시"
+      ]
+    },
+    "007002": {
+      "returned": 15,
+      "active": 15,
+      "regions": [
+        "부산광역시"
+      ]
+    },
+    "007003": {
+      "returned": 30,
+      "active": 27,
+      "regions": [
+        "대구광역시"
+      ]
+    },
+    "007004": {
+      "returned": 36,
+      "active": 33,
+      "regions": [
+        "인천광역시"
+      ]
+    },
+    "007006": {
+      "returned": 16,
+      "active": 16,
+      "regions": [
+        "대전광역시"
+      ]
+    },
+    "007007": {
+      "returned": 15,
+      "active": 15,
+      "regions": [
+        "울산광역시"
+      ]
+    },
+    "007008": {
+      "returned": 154,
+      "active": 148,
+      "regions": [
+        "경기도"
+      ]
+    },
+    "007009": {
+      "returned": 66,
+      "active": 56,
+      "regions": [
+        "강원특별자치도"
+      ]
+    },
+    "007010": {
+      "returned": 15,
+      "active": 14,
+      "regions": [
+        "충청북도"
+      ]
+    },
+    "007011": {
+      "returned": 26,
+      "active": 25,
+      "regions": [
+        "충청남도"
+      ]
+    },
+    "007012": {
+      "returned": 24,
+      "active": 21,
+      "regions": [
+        "전북특별자치도"
+      ]
+    },
+    "007013": {
+      "returned": 33,
+      "active": 30,
+      "regions": [
+        "전남광주통합특별시"
+      ]
+    },
+    "007014": {
+      "returned": 57,
+      "active": 54,
+      "regions": [
+        "경상북도"
+      ]
+    },
+    "007015": {
+      "returned": 88,
+      "active": 72,
+      "regions": [
+        "경상남도"
+      ]
+    },
+    "007016": {
+      "returned": 16,
+      "active": 16,
+      "regions": [
+        "제주특별자치도"
+      ]
+    },
+    "007017": {
+      "returned": 4,
+      "active": 4,
+      "regions": [
+        "세종특별자치시"
+      ]
+    }
+  },
+  "requested_region_codes": [
+    "007001",
+    "007002",
+    "007003",
+    "007004",
+    "007005",
+    "007006",
+    "007007",
+    "007008",
+    "007009",
+    "007010",
+    "007011",
+    "007012",
+    "007013",
+    "007014",
+    "007015",
+    "007016",
+    "007017"
+  ],
+  "target": 500,
+  "alio_reported_total": 586,
+  "raw_rows": 1212,
+  "missing_fields": {
+    "source_url": 17
+  },
+  "rejected": {
+    "원문 링크 누락": 17,
+    "접수 시작 전": 4
+  },
+  "within_source_duplicates": 0,
+  "exact_cross_source_duplicates": 0,
+  "valid_count": 1191,
+  "by_source": {
+    "alio": 565,
+    "cleaneye": 626
+  },
+  "target_met": true,
+  "output": "job_postings_partial.json",
+  "all_requested_calls_succeeded": false
+}

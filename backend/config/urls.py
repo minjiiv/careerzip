@@ -1,0 +1,27 @@
+from django.contrib import admin
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+
+from accounts import views as accounts
+from applications.views import ApplicationViewSet, StageDetail, StageListCreate
+from experiences.views import ExperienceViewSet
+
+router = SimpleRouter()
+router.register("experiences", ExperienceViewSet, basename="experience")
+router.register("applications", ApplicationViewSet, basename="application")
+
+api_patterns = [
+    path("auth/csrf/", accounts.csrf_token),
+    path("auth/signup/", accounts.signup),
+    path("auth/login/", accounts.sign_in),
+    path("auth/logout/", accounts.sign_out),
+    path("profile/", accounts.profile),
+    path("applications/<int:application_id>/stages/", StageListCreate.as_view()),
+    path("applications/<int:application_id>/stages/<int:stage_id>/", StageDetail.as_view()),
+    path("", include(router.urls)),
+]
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/v1/", include(api_patterns)),
+]

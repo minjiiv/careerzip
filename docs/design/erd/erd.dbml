@@ -1,0 +1,153 @@
+// Career.zip | 2026-12-10 | WBS 1.3
+// dbdiagram.io에 붙여넣기. 필수 모델 우선. 자료형과 세부 enum은 팀 합의용.
+Project CareerZip { database_type: 'SQLite' }
+
+Enum application_status {
+  planned
+  submitted
+  document
+  written
+  interview
+  accepted
+  rejected
+}
+Enum recruitment_stage {
+  document
+  written
+  interview
+  final
+}
+Enum stage_outcome {
+  pending
+  pass
+  fail
+}
+Table users {
+  id integer [pk, increment]
+  username varchar(150) [not null, unique]
+  password varchar(128) [not null, note: 'Django hashed password']
+  major varchar(100) [not null, default: '']
+  target_role varchar(100) [not null, default: '']
+  goal varchar(255) [not null, default: '']
+  skills json [not null, note: 'default=list']
+  certificates json [not null, note: 'default=list']
+  is_staff boolean [not null, default: false]
+  Note: 'AbstractUser inherited fields not all shown'
+}
+Table experiences {
+  id integer [pk, increment]
+  owner_id integer [not null, ref: > users.id]
+  category varchar(50) [not null]
+  title varchar(200) [not null]
+  organization varchar(200) [not null, default: '']
+  role varchar(200) [not null, default: '']
+  started_on date [not null]
+  ended_on date [note: 'nullable; >= started_on']
+  description text [not null, default: '', note: 'proposed: raw situation/context']
+  outcomes text [not null, default: '']
+  keywords json [not null, note: 'default=list']
+}
+Table experience_analyses {
+  id integer [pk, increment]
+  experience_id integer [not null, unique, ref: - experiences.id]
+  situation text [not null]
+  task text [not null]
+  action text [not null]
+  result text [not null]
+  competency_tags json [not null]
+  strengths json [not null]
+  gaps json [not null]
+}
+Table job_postings {
+  id integer [pk, increment]
+  source varchar(50) [not null]
+  provider_id varchar(100) [not null]
+  title varchar(255) [not null]
+  organization varchar(200) [not null]
+  job_category varchar(150) [not null, default: '']
+  region varchar(100) [not null, default: '']
+  career varchar(100) [not null, default: '']
+  open_date date
+  deadline date
+  source_url varchar(500)
+  keywords json [not null]
+  fetched_at datetime [not null]
+  indexes {
+    (source, provider_id) [unique]
+  }
+}
+Table applications {
+  id integer [pk, increment]
+  owner_id integer [not null, ref: > users.id]
+  job_posting_id integer [ref: > job_postings.id, note: 'nullable; SET_NULL']
+  company varchar(200) [not null]
+  role varchar(150) [not null]
+  posting_url varchar(500)
+  deadline date
+  status application_status [not null, default: 'planned']
+  values text [not null, default: '']
+}
+Table stage_records {
+  id integer [pk, increment]
+  application_id integer [not null, ref: > applications.id]
+  stage recruitment_stage [not null]
+  scheduled_at datetime
+  outcome stage_outcome [not null, default: 'pending']
+  memo text [not null, default: '']
+}
+Table essays {
+  id integer [pk, increment]
+  application_id integer [not null, ref: > applications.id]
+  question text [not null]
+  draft text [not null, default: '']
+  updated_at datetime [not null]
+}
+Table essay_experiences {
+  id integer [pk, increment]
+  essay_id integer [not null, ref: > essays.id]
+  experience_id integer [not null, ref: > experiences.id]
+  indexes {
+    (essay_id, experience_id) [unique]
+  }
+  Note: 'Essay.application.owner == Experience.owner; server validation'
+}
+Table posts {
+  id integer [pk, increment]
+  author_id integer [not null, ref: > users.id]
+  title varchar(200) [not null]
+  category varchar(50) [not null]
+  body text [not null]
+  created_at datetime [not null]
+}
+Table comments {
+  id integer [pk, increment]
+  author_id integer [not null, ref: > users.id]
+  post_id integer [not null, ref: > posts.id]
+  body text [not null]
+  created_at datetime [not null]
+}
+Table strategy_reports {
+  id integer [pk, increment]
+  owner_id integer [not null, ref: > users.id]
+  metrics json [not null]
+  advice json [not null]
+  created_at datetime [not null]
+  Note: 'optional F07'
+}
+Table interview_question_sets {
+  id integer [pk, increment]
+  application_id integer [not null, ref: > applications.id]
+  questions json [not null]
+  created_at datetime [not null]
+  Note: 'optional F10; validate selected experience owner'
+}
+Table interview_notes {
+  id integer [pk, increment]
+  application_id integer [not null, ref: > applications.id]
+  interview_date date [not null]
+  actual_questions text [not null]
+  answers text [not null]
+  strengths text [not null]
+  improvements text [not null]
+  Note: 'optional F11'
+}
