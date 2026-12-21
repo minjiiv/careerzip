@@ -39,18 +39,17 @@ Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf
 
 공고 목록과 상세는 `/api/v1/job-postings/`에서 조회합니다. 목록은 `?search=검색어`를 지원합니다. 로그인한 사용자는 `/api/v1/job-posting-recommendations/`에서 접수 중인 공고 추천을 최대 5건 받을 수 있습니다. 현재 추천은 프로필의 희망 직무와 기술을 사용합니다.
 
-### 잡알리오 공고 자동 갱신
+### 채용공고 화면에서 잡알리오 갱신
 
-루트 `.env`의 `DATA_GO_KR_API_KEY`에 [잡알리오 채용정보 API](https://www.data.go.kr/data/15125273/openapi.do) 이용 키를 설정합니다. 서버와 별도로 터미널을 열고 저장소 루트에서 실행합니다.
+루트 `.env`의 `DATA_GO_KR_API_KEY`에 [잡알리오 채용정보 API](https://www.data.go.kr/data/15125273/openapi.do) 이용 키를 설정하고 마이그레이션을 적용합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe backend/manage.py migrate
-.\.venv\Scripts\python.exe backend/manage.py sync_job_postings --watch
 ```
 
-수집 프로세스가 오늘 수집한 기록을 확인하고, 오늘 수집 전이면 즉시 실행합니다. 이후 한국 시간 자정마다 하루 한 번 동기화합니다. API에 실패하면 기존 목록을 유지하며 5분 이내 재시도합니다. 공고 목록을 열어 둔 동안에는 1분 간격으로 갱신 결과를 확인합니다.
+채용공고 페이지(`/jobs`)를 열거나 새로고침하면 잡알리오에 최신 공고를 요청합니다. 최근 1분 안에 성공한 갱신 결과가 있으면 그 목록을 사용합니다. 여러 사람이 동시에 열면 한 요청의 갱신 결과를 공유합니다. 페이지에서 갱신 결과와 최근 성공 시각을 확인할 수 있고 연결에 실패하면 기존 목록이 표시됩니다.
 
-`sync_job_postings`를 옵션 없이 실행하면 한 번만 확인하고 종료합니다. 같은 날 수동으로 다시 수집할 때는 `sync_job_postings --force`를 사용합니다. PC가 꺼져 있거나 수집 프로세스가 종료된 동안에는 예약 수집이 멈추며, 다시 실행하면 해당 날짜의 수집을 확인합니다.
+터미널에서 수동으로 수집하려면 `sync_job_postings --force`를 사용합니다.
 
 ## 프런트엔드 실행
 

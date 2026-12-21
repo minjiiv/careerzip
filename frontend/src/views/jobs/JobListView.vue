@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { fetchJobPostings } from '@/api/jobPostings'
+import { fetchJobPostings, fetchJobRefreshStatus, refreshJobPostings } from '@/api/jobPostings'
 import { useQuerySync } from '@/composables/useQuerySync'
 import { useJobRecommendations } from '@/composables/useJobRecommendations'
 import { useAuthStore } from '@/stores/auth'
@@ -30,6 +30,16 @@ const count = ref(0)
 const loading = ref(true)
 const error = ref('')
 const lastSyncedAt = ref(null)
+const syncStatus = ref('')
+const syncMessage = computed(
+  () =>
+    ({
+      pending: '최신 채용공고 확인 중…',
+      updated: '잡알리오 갱신 완료',
+      recent: '최근 갱신한 공고를 불러왔어요.',
+      unavailable: '새 공고를 확인하지 못해 기존 목록을 표시하고 있어요.',
+    })[syncStatus.value] || '',
+)
 const lastSyncLabel = computed(() =>
   lastSyncedAt.value
     ? new Intl.DateTimeFormat('ko-KR', {
@@ -41,10 +51,12 @@ const lastSyncLabel = computed(() =>
 )
 let requestId = 0
 let polling
+let syncPolling
+let active = true
 let asOf = null
 let refreshing = false
 
-async function load({ background = false } = {}) {
+async function load({ background = false, refreshRecommendations = false } = {}) {
   if (route.name !== 'jobs' || (background && (loading.value || refreshing))) return
   const current = ++requestId
   if (background) refreshing = true
@@ -61,7 +73,7 @@ async function load({ background = false } = {}) {
     items.value = data.results
     count.value = data.count
     error.value = ''
-    if (updated) recommend({ background: true })
+    if (updated || refreshRecommendations) recommend({ background: true })
   } catch (cause) {
     if (current !== requestId) return
     if (cause.response?.status === 404 && filters.page !== '1') return apply({ page: '1' })
@@ -75,12 +87,52 @@ function refreshVisibleJobs() {
   if (!document.hidden) load({ background: true })
 }
 
+function finishSync(data, updated) {
+  if (!active) return
+  syncStatus.value = updated ? 'updated' : data.status
+  if (data.last_synced_at) lastSyncedAt.value = data.last_synced_at
+  if (updated || data.status === 'recent') load({ refreshRecommendations: updated })
+}
+
+function checkPendingSync(previous, expiresAt) {
+  syncPolling = window.setTimeout(async () => {
+    try {
+      const { data } = await fetchJobRefreshStatus()
+      if (!active) return
+      if (data.status === 'pending' && Date.now() < expiresAt) {
+        checkPendingSync(previous, expiresAt)
+      } else if (data.status === 'pending') {
+        finishSync({ status: 'unavailable' }, false)
+      } else {
+        finishSync(data, !!data.last_synced_at && previous !== data.last_synced_at)
+      }
+    } catch {
+      finishSync({ status: 'unavailable' }, false)
+    }
+  }, 1_500)
+}
+
+async function syncJobs() {
+  syncStatus.value = 'pending'
+  try {
+    const { data } = await refreshJobPostings()
+    if (!active) return
+    if (data.status === 'pending') checkPendingSync(data.last_synced_at, Date.now() + 150_000)
+    else finishSync(data, data.status === 'updated')
+  } catch {
+    finishSync({ status: 'unavailable' }, false)
+  }
+}
+
 onMounted(() => {
+  syncJobs()
   polling = window.setInterval(refreshVisibleJobs, 60_000)
   document.addEventListener('visibilitychange', refreshVisibleJobs)
 })
 onUnmounted(() => {
+  active = false
   window.clearInterval(polling)
+  window.clearTimeout(syncPolling)
   document.removeEventListener('visibilitychange', refreshVisibleJobs)
   requestId += 1
 })
@@ -118,9 +170,10 @@ watch(
       />
       <button class="btn btn-dark btn-lg text-nowrap" type="submit">검색</button>
     </form>
-    <p v-if="lastSyncLabel" class="small text-muted-cz mt-2 mb-0">
-      잡알리오 갱신 {{ lastSyncLabel }} (한국 시간)
-    </p>
+    <div class="small text-muted-cz mt-2" role="status">
+      <p v-if="syncMessage" class="mb-0">{{ syncMessage }}</p>
+      <p v-if="lastSyncLabel" class="mb-0">최근 잡알리오 갱신 {{ lastSyncLabel }} (한국 시간)</p>
+    </div>
     <template #art><FolderArt item="job" /></template>
   </PageBanner>
   <!-- 검색 결과를 볼 때는 결과가 먼저 보이게 추천을 뺀다. -->

@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import override_settings
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from applications.models import Application
 from .models import JobPosting, JobPostingSync
@@ -119,6 +119,47 @@ class DailyJobSyncTests(APITestCase):
         self.assertEqual(fetch.call_count, 2)
         self.assertIsNone(JobPostingSync.objects.get().last_success_at)
         self.assertEqual(JobPosting.objects.count(), 0)
+
+    @override_settings(DATA_GO_KR_API_KEY="fake-key")
+    @patch("careers.sync.requests.Session.get")
+    @patch("careers.sync.timezone.now", return_value=AFTER_MIDNIGHT)
+    def test_page_refresh_reuses_recent_sync_then_updates_on_same_day(self, now, fetch):
+        client = APIClient(enforce_csrf_checks=True)
+        endpoint = "/api/v1/job-postings/refresh/"
+        self.assertEqual(client.get(endpoint).json()["status"], "recent")
+        self.assertEqual(client.post(endpoint).status_code, 403)
+        fetch.assert_not_called()
+        client.get("/api/v1/auth/csrf/")
+        headers = {"HTTP_X_CSRFTOKEN": client.cookies["csrftoken"].value}
+
+        fetch.return_value = api_response(alio_record(101))
+        response = client.post(endpoint, **headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "updated")
+        self.assertEqual(client.post(endpoint, **headers).json()["status"], "recent")
+        self.assertEqual(fetch.call_count, 1)
+
+        now.return_value += timedelta(minutes=1)
+        fetch.return_value = api_response(alio_record(102))
+        self.assertEqual(client.post(endpoint, **headers).json()["status"], "updated")
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(JobPosting.objects.count(), 2)
+        self.assertTrue(JobPosting.objects.get(provider_id="101").source_inactive)
+
+    @override_settings(DATA_GO_KR_API_KEY="fake-key")
+    @patch("careers.sync.requests.Session.get", side_effect=requests.Timeout)
+    @patch("careers.sync.timezone.now", return_value=AFTER_MIDNIGHT)
+    def test_page_refresh_reports_failure_and_checks_running_request(self, now, fetch):
+        endpoint = "/api/v1/job-postings/refresh/"
+        JobPostingSync.objects.create(source="alio", lease_until=now.return_value + timedelta(seconds=10))
+        self.assertEqual(self.client.post(endpoint).json()["status"], "pending")
+        fetch.assert_not_called()
+
+        now.return_value += timedelta(seconds=10)
+        self.assertEqual(self.client.post(endpoint).status_code, 503)
+        self.assertEqual(self.client.get(endpoint).json()["status"], "unavailable")
+        self.assertEqual(self.client.post(endpoint).json()["status"], "unavailable")
+        self.assertEqual(fetch.call_count, 1)
 
     @override_settings(DATA_GO_KR_API_KEY="")
     def test_command_explains_missing_key(self):

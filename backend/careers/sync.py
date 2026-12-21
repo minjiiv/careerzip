@@ -21,6 +21,7 @@ PAGE_SIZE = 100
 MAX_PAGES = 200
 COLLECTION_LIMIT_SECONDS = 120
 LEASE_DURATION = timedelta(minutes=5)
+REFRESH_COOLDOWN = timedelta(minutes=1)
 
 
 class PostingSyncError(Exception):
@@ -106,7 +107,7 @@ def fetch_postings(api_key, fetched_at):
     return postings
 
 
-def sync_alio(api_key, *, force=False):
+def sync_alio(api_key, *, force=False, from_page=False):
     key = unquote(api_key.strip())
     if not key:
         raise PostingSyncError("루트 .env에 DATA_GO_KR_API_KEY를 설정하세요.")
@@ -118,9 +119,15 @@ def sync_alio(api_key, *, force=False):
     available = JobPostingSync.objects.filter(pk=state.pk).filter(
         Q(lease_until__isnull=True) | Q(lease_until__lte=now),
     )
-    if not force:
+    if from_page:
+        cutoff = now - REFRESH_COOLDOWN
+        available = available.filter(
+            Q(last_attempt_at__isnull=True) | Q(last_attempt_at__lte=cutoff),
+            Q(last_success_at__isnull=True) | Q(last_success_at__lte=cutoff),
+        )
+    elif not force:
         available = available.filter(Q(last_success_at__isnull=True) | Q(last_success_at__lt=day_start))
-    if not available.update(lease_until=lease_until):
+    if not available.update(lease_until=lease_until, last_attempt_at=now):
         return None
 
     claim = JobPostingSync.objects.filter(pk=state.pk, lease_until=lease_until)
@@ -128,15 +135,15 @@ def sync_alio(api_key, *, force=False):
         postings = fetch_postings(key, now)
         with transaction.atomic():
             finished_at = timezone.now()
-            if timezone.localdate(finished_at, KOREA) != today:
-                raise PostingSyncError("수집 중 날짜가 바뀌어 새 날짜 기준으로 다시 수집합니다.")
             if not claim.filter(lease_until__gt=finished_at).update(
                 last_success_at=finished_at, lease_until=None,
             ):
                 raise PostingSyncError("수집 작업의 갱신 권한이 만료되었습니다. 다음 실행에서 다시 수집합니다.")
             # Ongoing posts absent from a complete snapshot remain available by ID.
+            finished_on = timezone.localdate(finished_at, KOREA)
             JobPosting.objects.filter(
-                source=SOURCE, source_inactive=False, open_date__lte=today, deadline__gte=today,
+                source=SOURCE, source_inactive=False, open_date__lte=finished_on,
+                deadline__gte=finished_on,
             ).update(source_inactive=True)
             JobPosting.objects.bulk_create(
                 postings,

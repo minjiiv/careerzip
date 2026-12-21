@@ -23,6 +23,7 @@
 | 필수 | GET / PATCH / DELETE | `/applications/{id}/essays/{essay_id}/` | 문항 상세·수정·삭제 | PATCH {question,draft,experience_ids} → 자소서 객체, DELETE 204 | 본인 |
 | 필수 | POST | `/applications/{id}/essay-matches/` | 문항별 경험 매칭 | {essay_id} → {required_skills,matches:[{experience_id,reason,direction,keywords,duplicate}]} (200) | 본인 |
 | 필수 | GET | `/job-postings/` | 공고 목록·검색 | ?q=&status=&region=&career=&job_category= → {count,as_of,last_synced_at,results:[{id,title,organization,job_category,region,career,deadline,status}]} | 공개 |
+| 보완 | GET / POST | `/job-postings/refresh/` | 잡알리오 갱신 상태 확인·요청 | 없음 → {status,last_synced_at}. POST는 CSRF 필요. 최근 1분 갱신 결과를 재사용 | 공개 |
 | 필수 | GET | `/job-postings/{id}/` | 공고 상세 | 없음 → {id,title,organization,job_category,region,career,open_date,deadline,status,source_url} | 공개 |
 | 필수 | GET | `/job-posting-recommendations/` | 맞춤형 공고 추천 | 없음 → {results:[{id,title,score,matched_keywords}],needs_profile} | 세션 |
 | 권장 | GET | `/dashboard/` | 통계와 임박 마감 | 없음 → {totals,stage_rates,stage_counts,role_counts,skills,experience_usage,upcoming} | 본인 |

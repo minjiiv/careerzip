@@ -11,6 +11,25 @@ from experiences.models import Experience, ExperienceAnalysis
 
 
 class DailyJobSyncUITests(JobsCommunityUITests):
+    def test_job_page_reload_shows_live_confirmation_and_cached_result(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            replies = iter(("updated", "recent"))
+            posts = []
+
+            def refresh_response(route):
+                posts.append(route.request.method)
+                route.fulfill(json={"status": next(replies), "last_synced_at": "2026-12-21T15:00:00Z"})
+
+            page.route("**/api/v1/job-postings/refresh/", refresh_response)
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_text("잡알리오 갱신 완료", exact=True)).to_be_visible()
+            expect(page.get_by_text("최근 잡알리오 갱신", exact=False)).to_be_visible()
+
+            page.reload()
+            expect(page.get_by_text("최근 갱신한 공고를 불러왔어요.", exact=True)).to_be_visible()
+            self.assertEqual(posts, ["POST", "POST"])
+
     def test_open_job_list_refreshes_without_navigation_and_keeps_data_on_error(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             page = browser.new_page()
