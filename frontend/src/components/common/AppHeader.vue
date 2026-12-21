@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { confirmLeave, discardUnsaved } from '@/composables/useUnsavedGuard'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
@@ -19,10 +20,11 @@ const menus = [
 ]
 
 async function onLogout() {
-  if (loggingOut.value) return
+  if (loggingOut.value || !(await confirmLeave())) return
   loggingOut.value = true
   try {
     await auth.logout()
+    discardUnsaved()
     toast.show('로그아웃했어요.')
     await router.push({ name: 'home' })
   } catch (error) {
