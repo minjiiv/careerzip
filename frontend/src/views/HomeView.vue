@@ -5,9 +5,18 @@ import { useAuthStore } from '@/stores/auth'
 import { fetchApplications } from '@/api/applications'
 import { dDay } from '@/utils/date'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import RecommendationList from '@/components/jobs/RecommendationList.vue'
+import { useJobRecommendations } from '@/composables/useJobRecommendations'
 
 const auth = useAuthStore()
 const upcoming = ref([])
+const {
+  results,
+  needsProfile,
+  loading: recommending,
+  error: recommendationError,
+  load: recommend,
+} = useJobRecommendations()
 
 // 마감일이 지나지 않은 지원 건을 마감 순으로 최대 5건 보여준다.
 async function loadUpcoming() {
@@ -48,6 +57,17 @@ watch(() => auth.isLoggedIn, loadUpcoming)
       </template>
     </div>
   </section>
+
+  <RecommendationList
+    v-if="auth.isLoggedIn"
+    :results="results"
+    :logged-in="auth.isLoggedIn"
+    :needs-profile="needsProfile"
+    :loading="recommending"
+    :error="recommendationError"
+    return-to="/"
+    @retry="recommend"
+  />
 
   <section v-if="auth.isLoggedIn" class="panel">
     <div class="d-flex justify-content-between align-items-center mb-3">

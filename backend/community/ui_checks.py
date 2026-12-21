@@ -1,0 +1,297 @@
+"""WBS 3.3 Vue + Django flows with synthetic data in a temporary test DB.
+
+Run: manage.py test community.ui_checks --settings=config.browser_test_settings
+Requires frontend/node_modules, Playwright Chromium, and free ports 8000/5173.
+"""
+from datetime import timedelta
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+from urllib.request import urlopen
+
+from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test import LiveServerTestCase, override_settings
+from django.utils import timezone
+from playwright.sync_api import expect, sync_playwright
+
+from careers.models import JobPosting
+from .models import Comment, Post
+
+
+@override_settings(DEBUG=True, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class JobsCommunityUITests(LiveServerTestCase):
+    host = "127.0.0.1"
+    port = 8000
+    fixtures = ["community_sample"]
+    base = "http://127.0.0.1:5173"
+
+    @classmethod
+    def setUpClass(cls):
+        if connection.creation.is_in_memory_db(connection.settings_dict["NAME"]):
+            raise RuntimeError("Use --settings=config.browser_test_settings for concurrent Vue requests.")
+        super().setUpClass()
+        frontend = Path(__file__).resolve().parents[2] / "frontend"
+        cls.vite = subprocess.Popen(
+            ["node", str(frontend / "node_modules/vite/bin/vite.js"),
+             "--host", "127.0.0.1", "--port", "5173", "--strictPort"],
+            cwd=frontend, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        cls.addClassCleanup(cls.vite.wait, timeout=10)
+        cls.addClassCleanup(cls.vite.terminate)
+        for _ in range(100):
+            if cls.vite.poll() is not None:
+                raise RuntimeError("Vite could not start; check dependencies and port 5173.")
+            try:
+                with urlopen(cls.base, timeout=1):
+                    break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError("Vite startup timed out.")
+
+    def setUp(self):
+        for username, role, skills, staff in (
+            ("ui-author", "백엔드", ["Python"], False),
+            ("ui-reader", "백엔드", ["Python"], False),
+            ("ui-staff", "백엔드", ["Python"], True),
+            ("ui-empty", "", [], False),
+            ("ui-no-match", "없는검증직무", [], False),
+        ):
+            user = get_user_model().objects.create_user(
+                username=username, password="CareerZip!2026-long", target_role=role,
+                skills=skills, is_staff=staff,
+            )
+            if username == "ui-author":
+                self.author = user
+        today = timezone.localdate()
+        for index in range(23):
+            job = JobPosting.objects.create(
+                source="ui-test", provider_id=str(index),
+                title="전용 검색 공고" if index == 0 else f"브라우저 공고 {index}",
+                organization="브라우저기관", job_category="백엔드", region="부산", career="신입",
+                open_date=today - timedelta(days=3) if index != 22 else None,
+                deadline=today + timedelta(days=7) if index != 21 else today - timedelta(days=1),
+                keywords=["Python"], fetched_at=timezone.now(),
+                source_url=f"https://example.com/jobs/{index}" if index != 22 else "javascript:alert(1)",
+            )
+            if index == 0:
+                self.job_id = job.pk
+            if index == 22:
+                self.unsafe_job_id = job.pk
+        self.post = Post.objects.create(
+            author=self.author, title="작성자 원본", category="free", body="공개 본문",
+        )
+        for index in range(20):
+            Post.objects.create(author=self.author, title=f"페이지 게시글 {index}", category="free", body="본문")
+        for index in range(21):
+            Comment.objects.create(post=self.post, author=self.author, body=f"페이지 댓글 {index}")
+
+    def login(self, page, username):
+        page.goto(self.base + "/login")
+        page.locator("#login-username").fill(username)
+        page.locator("#login-password").fill("CareerZip!2026-long")
+        page.get_by_role("button", name="로그인", exact=True).click()
+        expect(page.get_by_role("button", name="로그아웃", exact=True)).to_be_visible()
+
+    def logout(self, page):
+        with page.expect_response(lambda r: "/auth/logout/" in r.url) as response:
+            page.get_by_role("button", name="로그아웃", exact=True).click()
+        self.assertEqual(response.value.status, 204)
+        expect(page.get_by_role("button", name="로그아웃", exact=True)).to_have_count(0)
+
+    def test_public_lists_search_pagination_details_and_error_recovery(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_role("link", name="로그인하고 추천받기")).to_be_visible()
+            expect(page.locator("article")).to_have_count(20)
+            page.get_by_role("button", name="다음", exact=True).click()
+            expect(page).to_have_url(self.base + "/jobs?page=2")
+            expect(page.locator("article")).to_have_count(3)
+            page.reload()
+            expect(page.locator("article")).to_have_count(3)
+            page.get_by_role("searchbox", name="공고 검색").fill("전용 검색 공고")
+            with page.expect_response(lambda r: "/api/v1/job-postings/?" in r.url and "search=" in r.url) as response:
+                page.get_by_role("button", name="검색", exact=True).click()
+            self.assertEqual(response.value.status, 200)
+            self.assertEqual(response.value.json()["count"], 1)
+            expect(page.locator("article")).to_have_count(1)
+            page.reload()
+            expect(page.get_by_role("searchbox", name="공고 검색")).to_have_value("전용 검색 공고")
+            page.get_by_role("link", name="전용 검색 공고", exact=True).click()
+            expect(page.get_by_role("heading", name="전용 검색 공고", exact=True)).to_be_visible()
+            original = page.get_by_role("link", name="공고 원문 보기 ↗")
+            expect(original).to_have_attribute("href", "https://example.com/jobs/0")
+            expect(original).to_have_attribute("rel", "noopener noreferrer")
+            page.get_by_role("link", name="로그인 후 지원 관리에 추가").click()
+            expect(page).to_have_url(re.compile(r"/login\?redirect="))
+            page.goto(self.base + f"/jobs/{self.unsafe_job_id}")
+            expect(page.get_by_role("heading", name="브라우저 공고 22", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="공고 원문 보기 ↗")).to_have_count(0)
+            page.goto(self.base + "/jobs/999999")
+            expect(page.get_by_role("alert")).to_contain_text("요청한 정보를 찾을 수 없어요.")
+
+            page.goto(self.base + "/community")
+            expect(page.locator(".post-item")).to_have_count(20)
+            page.get_by_role("button", name="다음", exact=True).click()
+            expect(page.locator(".post-item")).to_have_count(3)
+            page.get_by_role("searchbox", name="게시글 검색").fill("작성자 원본")
+            page.get_by_role("button", name="검색", exact=True).click()
+            expect(page.locator(".post-item")).to_have_count(1)
+            page.get_by_role("link", name="작성자 원본", exact=True).click()
+            expect(page.locator(".comment-item")).to_have_count(20)
+            expect(page.get_by_role("button", name="게시글 삭제", exact=True)).to_have_count(0)
+            expect(page.get_by_role("link", name="로그인 후 댓글 작성")).to_be_visible()
+            page.get_by_role("button", name="다음", exact=True).click()
+            expect(page.locator(".comment-item")).to_have_count(1)
+            page.reload()
+            expect(page.locator(".comment-item")).to_have_count(1)
+            page.goto(self.base + "/community/new")
+            expect(page).to_have_url(re.compile(r"/login\?redirect="))
+            page.goto(self.base + "/community/999999")
+            expect(page.get_by_role("alert")).to_contain_text("요청한 정보를 찾을 수 없어요.")
+
+            page.route("**/api/v1/job-postings/?*", lambda route: route.abort())
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_role("alert")).to_contain_text("서버에 연결할 수 없어요.")
+            page.unroute("**/api/v1/job-postings/?*")
+            page.get_by_role("button", name="다시 시도", exact=True).click()
+            expect(page.locator("article")).to_have_count(20)
+            page.get_by_role("searchbox", name="공고 검색").fill("없는공고검증")
+            page.get_by_role("button", name="검색", exact=True).click()
+            expect(page.get_by_text("조건에 맞는 공고가 없어요.")).to_be_visible()
+            page.get_by_role("button", name="검색 초기화", exact=True).click()
+            expect(page.locator("article")).to_have_count(20)
+            page.route("**/api/v1/posts/?*", lambda route: route.abort())
+            page.goto(self.base + "/community")
+            expect(page.get_by_role("alert")).to_contain_text("서버에 연결할 수 없어요.")
+            page.unroute("**/api/v1/posts/?*")
+            page.get_by_role("button", name="다시 시도", exact=True).click()
+            expect(page.locator(".post-item")).to_have_count(20)
+            self.assertEqual(errors, [])
+
+    def test_recommendations_home_profile_empty_and_job_to_application(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            self.login(page, "ui-author")
+            page.goto(self.base + "/jobs")
+            recommendations = page.get_by_role("region", name="맞춤 채용공고", exact=True)
+            expect(recommendations.locator("li")).to_have_count(5)
+            expect(recommendations).to_contain_text("일치 기술: Python")
+            expect(recommendations).to_contain_text("직무: 백엔드")
+            expect(recommendations.get_by_role("link", name="브라우저 공고 21", exact=True)).to_have_count(0)
+            expect(recommendations.get_by_role("link", name="브라우저 공고 22", exact=True)).to_have_count(0)
+            page.route("**/api/v1/job-posting-recommendations/", lambda route: route.abort())
+            page.reload()
+            expect(recommendations.get_by_role("alert")).to_contain_text("서버에 연결할 수 없어요.")
+            page.unroute("**/api/v1/job-posting-recommendations/")
+            recommendations.get_by_role("button", name="추천 다시 시도").click()
+            expect(recommendations.locator("li")).to_have_count(5)
+            page.goto(self.base + "/")
+            expect(page.get_by_role("region", name="맞춤 채용공고").locator("li")).to_have_count(5)
+            page.goto(self.base + f"/jobs/{self.job_id}")
+            page.get_by_role("button", name="지원 관리에 추가", exact=True).click()
+            expect(page.locator("#app-company")).to_have_value("브라우저기관")
+            expect(page.locator("#app-role")).to_have_value("백엔드")
+            with page.expect_response(lambda r: "/api/v1/applications/" in r.url and r.request.method == "POST") as response:
+                page.get_by_role("button", name="등록", exact=True).click()
+            self.assertEqual(response.value.status, 201)
+            self.assertEqual(response.value.json()["job_posting_id"], self.job_id)
+            expect(page.get_by_role("heading", name="브라우저기관 · 백엔드", exact=True)).to_be_visible()
+            self.logout(page)
+            self.login(page, "ui-empty")
+            page.goto(self.base + "/jobs")
+            page.get_by_role("link", name="프로필에서 희망 직무나 기술을 입력해 주세요.").click()
+            page.locator("#profile-role").fill("백엔드")
+            with page.expect_response(lambda r: "/api/v1/profile/" in r.url and r.request.method == "PATCH") as response:
+                page.get_by_role("button", name="저장", exact=True).click()
+            self.assertEqual(response.value.status, 200)
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_role("region", name="맞춤 채용공고").locator("li")).to_have_count(5)
+            self.logout(page)
+            self.login(page, "ui-no-match")
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_text("현재 조건에 맞는 접수 중 공고가 없어요.")).to_be_visible()
+            self.assertEqual(errors, [])
+
+    def test_post_comment_crud_pagination_and_reader_staff_permissions(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            self.login(page, "ui-author")
+            page.goto(self.base + "/community/new")
+            page.locator("#post-title").fill("UI 게시글")
+            page.locator("#post-body").fill('<img src=x onerror="window.uiInjected=true">공개 내용')
+            with page.expect_response(lambda r: "/api/v1/posts/" in r.url and r.request.method == "POST") as response:
+                page.get_by_role("button", name="게시글 저장", exact=True).click()
+            self.assertEqual(response.value.status, 201)
+            expect(page.get_by_role("heading", name="UI 게시글", exact=True)).to_be_visible()
+            expect(page.locator(".post-body img")).to_have_count(0)
+            expect(page.locator(".post-body")).to_contain_text("<img")
+            page.locator("#comment-body-new").fill('<img src=x onerror="window.uiInjected=true">댓글')
+            page.get_by_role("button", name="댓글 등록", exact=True).click()
+            expect(page.locator(".comment-item")).to_have_count(1)
+            expect(page.locator(".comment-body img")).to_have_count(0)
+            page.get_by_role("button", name="댓글 수정", exact=True).click()
+            page.locator('.comment-item textarea').fill("수정 댓글")
+            page.get_by_role("button", name="댓글 저장", exact=True).click()
+            expect(page.locator(".comment-body")).to_have_text("수정 댓글")
+            page.get_by_role("link", name="게시글 수정", exact=True).click()
+            page.locator("#post-title").fill("수정 UI 게시글")
+            page.get_by_role("button", name="게시글 저장", exact=True).click()
+            expect(page.get_by_role("heading", name="수정 UI 게시글", exact=True)).to_be_visible()
+            page.get_by_role("button", name="댓글 삭제", exact=True).click()
+            page.get_by_role("dialog").get_by_role("button", name="취소", exact=True).click()
+            expect(page.locator(".comment-item")).to_have_count(1)
+            page.get_by_role("button", name="댓글 삭제", exact=True).click()
+            page.get_by_role("dialog").get_by_role("button", name="삭제", exact=True).click()
+            expect(page.locator(".comment-item")).to_have_count(0)
+            page.get_by_role("button", name="게시글 삭제", exact=True).click()
+            expect(page.get_by_role("dialog")).to_contain_text("게시글과 댓글이 함께 삭제")
+            page.get_by_role("dialog").get_by_role("button", name="삭제", exact=True).click()
+            expect(page).to_have_url(self.base + "/community")
+
+            page.goto(self.base + f"/community/{self.post.pk}?comment_page=2")
+            expect(page.locator(".comment-item")).to_have_count(1)
+            page.get_by_role("button", name="댓글 삭제", exact=True).click()
+            page.get_by_role("dialog").get_by_role("button", name="삭제", exact=True).click()
+            expect(page).to_have_url(self.base + f"/community/{self.post.pk}")
+            expect(page.locator(".comment-item")).to_have_count(20)
+            page.locator("#comment-body-new").fill("새 마지막 댓글")
+            page.get_by_role("button", name="댓글 등록", exact=True).click()
+            expect(page).to_have_url(self.base + f"/community/{self.post.pk}?comment_page=2")
+            expect(page.locator(".comment-body")).to_have_text("새 마지막 댓글")
+            self.logout(page)
+
+            self.login(page, "ui-reader")
+            page.goto(self.base + f"/community/{self.post.pk}")
+            expect(page.get_by_role("heading", name="작성자 원본", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="게시글 수정", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="게시글 삭제", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="댓글 수정", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="댓글 삭제", exact=True)).to_have_count(0)
+            page.goto(self.base + f"/community/{self.post.pk}/edit")
+            expect(page).to_have_url(self.base + f"/community/{self.post.pk}")
+            expect(page.locator("#post-body")).to_have_count(0)
+            self.logout(page)
+
+            self.login(page, "ui-staff")
+            page.goto(self.base + f"/community/{self.post.pk}")
+            expect(page.get_by_role("button", name="게시글 삭제", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="게시글 수정", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="댓글 수정", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="댓글 삭제", exact=True)).to_have_count(20)
+            page.get_by_role("button", name="게시글 삭제", exact=True).click()
+            page.get_by_role("dialog").get_by_role("button", name="삭제", exact=True).click()
+            expect(page).to_have_url(self.base + "/community")
+            self.assertIsNone(page.evaluate("window.uiInjected ?? null"))
+            self.assertEqual(errors, [])
