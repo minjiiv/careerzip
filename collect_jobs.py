@@ -4,17 +4,17 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from collections import Counter
-from datetime import date, datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 
 import requests
 from dotenv import load_dotenv
+from backend.careers.posting_fields import ALIO_URL, alio_row, merge_posting_metadata, normalized, text
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / '.env', override=True)
 API_KEY = unquote(os.getenv('DATA_GO_KR_API_KEY', '').strip())
-ALIO_URL = 'https://apis.data.go.kr/1051000/recruitment/list'
 CLEANEYE_URL = 'https://apis.data.go.kr/B551982/openApiEmployInfo/openXmlEmployInfo'
 # 후보 코드: 공식 시도코드 조회 결과와 대조 필요. .env에서 수정 가능.
 CODES = list(dict.fromkeys(x.strip() for x in os.getenv('CLEANEYE_REGION_CODES', ','.join(f'007{i:03d}' for i in range(1, 18))).split(',') if x.strip()))
@@ -24,57 +24,10 @@ FETCHED_AT = datetime.now(KST).isoformat(timespec='seconds')
 TARGET = 500
 PAGE_SIZE = 100
 SESSION = requests.Session()
-TERMS = ('Python', 'SQL', 'Java', 'JavaScript', 'Django', 'Vue', 'AI', '데이터 분석', '데이터분석', '정보통신', '회계', '재무', '사무', '행정', '연구', '품질관리', '생산관리', '안전관리', '화학', '환경', '전기', '기계', '보건', '간호', '운전', '시설관리', '사회복지', '경비', '청소', '사업관리', 'ADsP', 'SQLD', '컴퓨터활용능력', '정보처리기사', '화공기사')
-
-
-def text(value):
-    if isinstance(value, list):
-        return ', '.join(filter(None, (text(v) for v in value)))
-    if value is None:
-        return ''
-    s = str(value).strip()
-    return '' if s.lower() in {'', '-', 'null', 'none', 'nan'} else s
-
-
-def day(value):
-    s = text(value)
-    for fmt in ('%Y%m%d', '%Y-%m-%d', '%Y.%m.%d'):
-        try:
-            return datetime.strptime(s, fmt).date().isoformat()
-        except ValueError:
-            pass
-    return None
-
-
-def url(value):
-    s = text(value)
-    try:
-        p = urlsplit(s)
-        return s if p.scheme in ('https', 'http') and p.netloc and not p.username and not p.password else ''
-    except ValueError:
-        return ''
-
-
-def keywords(*values):
-    s = ' '.join(text(v) for v in values)
-    result = []
-    for term in TERMS:
-        pattern = (r'(?<![a-zA-Z0-9])' + re.escape(term) + r'(?![a-zA-Z0-9])') if term.isascii() else re.escape(term)
-        if re.search(pattern, s, re.I):
-            result.append(term)
-    return result
-
-
-def normalized(source, provider_id, title, organization, category, region, career, start, end, link, *extras):
-    return dict(source=source, provider_id=text(provider_id), title=text(title), organization=text(organization), job_category=text(category), region=text(region), career=text(career), open_date=day(start), deadline=day(end), source_url=url(link), keywords=keywords(title, category, *extras), fetched_at=FETCHED_AT)
-
-
-def alio_row(j):
-    return normalized('alio', j.get('recrutPblntSn'), j.get('recrutPbancTtl'), j.get('instNm'), j.get('ncsCdNmLst'), j.get('workRgnNmLst'), j.get('recrutSeNm'), j.get('pbancBgngYmd'), j.get('pbancEndYmd'), j.get('srcUrl'), j.get('aplyQlfcCn'), j.get('prefCn'), j.get('prefCondCn'))
 
 
 def cleaneye_row(j):
-    return normalized('cleaneye', j.get('NO'), j.get('ENT_TITLE'), j.get('ENT_NAME'), j.get('ENT_RECRUIT'), j.get('SIDO_CD'), j.get('EMPLOY_GB'), j.get('PUB_DATE'), j.get('PUB_END_DATE'), j.get('URL'), j.get('DUTY_DETAIL'), *(j.get(f'ENT_LICENSE{i}') for i in range(1, 5)))
+    return normalized('cleaneye', j.get('NO'), j.get('ENT_TITLE'), j.get('ENT_NAME'), j.get('ENT_RECRUIT'), j.get('SIDO_CD'), j.get('EMPLOY_GB'), j.get('PUB_DATE'), j.get('PUB_END_DATE'), j.get('URL'), j.get('DUTY_DETAIL'), *(j.get(f'ENT_LICENSE{i}') for i in range(1, 5)), fetched_at=FETCHED_AT)
 
 
 def request(api_url, params):
@@ -103,7 +56,7 @@ def fetch_alio(rows, report):
             fetched += len(items)
             count_before = len(seen)
             for j in items:
-                row = alio_row(j)
+                row = alio_row(j, fetched_at=FETCHED_AT)
                 rows.append(row)
                 if row['provider_id']:
                     seen.add(row['provider_id'])
@@ -169,10 +122,7 @@ def validate(rows, report):
         if key in unique:
             duplicates += 1
             # 서로 다른 지역·직무 행이 동일 공고로 돌아오면 값을 합친다.
-            old = unique[key]
-            for f in ('region', 'job_category', 'career'):
-                old[f] = ', '.join(dict.fromkeys(x.strip() for x in (old[f] + ',' + row[f]).split(',') if x.strip()))
-            old['keywords'] = sorted(set(old['keywords'] + row['keywords']))
+            merge_posting_metadata(unique[key], row)
         else:
             unique[key] = row
     # 출처가 다른 공고 중 제목·기관·마감일이 정확히 일치하는 경우만 제거.

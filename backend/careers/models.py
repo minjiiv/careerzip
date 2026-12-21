@@ -14,8 +14,16 @@ class JobPosting(models.Model):
     source_url = models.URLField(max_length=500, blank=True)
     keywords = models.JSONField(default=list, blank=True)
     fetched_at = models.DateTimeField()
+    source_inactive = models.BooleanField(default=False, editable=False)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=("source", "provider_id"), name="unique_job_posting_source_id")
         ]
+
+
+class JobPostingSync(models.Model):
+    source = models.CharField(max_length=50, primary_key=True)
+    last_success_at = models.DateTimeField(null=True)
+    last_attempt_at = models.DateTimeField(null=True)
+    lease_until = models.DateTimeField(null=True)

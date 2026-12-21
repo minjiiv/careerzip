@@ -4,6 +4,8 @@ from pathlib import Path
 
 from .settings import *  # noqa: F403
 
+DATA_GO_KR_API_KEY = ""
+
 # LiveServer's shared in-memory SQLite connection cannot safely serve simultaneous
 # Vue requests. Isolate connections with a temporary file, never the developer DB.
 _browser_database = tempfile.TemporaryDirectory(prefix="careerzip-browser-")

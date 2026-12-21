@@ -1,18 +1,24 @@
+from django.conf import settings
+from django.db import OperationalError
 from django.db.models import Case, CharField, F, Q, Value, When
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
 from rest_framework import filters, serializers, viewsets
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from experiences.models import ExperienceAnalysis
-from .models import JobPosting
+from .models import JobPosting, JobPostingSync
+from .sync import SOURCE, PostingSyncError, sync_alio
 
 
-def dated_postings():
+def dated_postings(as_of=None):
     """One Korean calendar date per query; unknown dates never imply open."""
-    today = timezone.localdate()
+    today = as_of or timezone.localdate()
     return JobPosting.objects.annotate(status=Case(
+        When(source_inactive=True, then=Value("closed")),
         When(
             Q(open_date__isnull=True) | Q(deadline__isnull=True)
             | Q(open_date__gt=F("deadline")),
@@ -48,9 +54,42 @@ class JobPostingViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     filter_backends = [PostingSearchFilter]
     search_fields = ["title", "organization", "job_category", "region"]
+    as_of = None
+
+    def list(self, request, *args, **kwargs):
+        self.as_of = timezone.localdate()
+        last_synced_at = JobPostingSync.objects.filter(pk=SOURCE).values_list("last_success_at", flat=True).first()
+        response = super().list(request, *args, **kwargs)
+        response.data["last_synced_at"] = last_synced_at
+        response.data["as_of"] = self.as_of
+        return response
+
+    @action(detail=False, methods=["get", "post"])
+    @method_decorator(csrf_protect)
+    def refresh(self, request):
+        if not settings.DATA_GO_KR_API_KEY:
+            return Response({"status": "unavailable"}, status=503)
+        try:
+            updated = request.method == "POST" and sync_alio(
+                settings.DATA_GO_KR_API_KEY, from_page=True,
+            ) is not None
+            state = JobPostingSync.objects.filter(pk=SOURCE).first()
+        except (PostingSyncError, OperationalError):
+            return Response({"status": "unavailable"}, status=503)
+
+        last_synced_at = state.last_success_at if state else None
+        if updated:
+            status = "updated"
+        elif state and state.lease_until and state.lease_until > timezone.now():
+            status = "pending"
+        elif state and state.last_attempt_at and (not last_synced_at or state.last_attempt_at > last_synced_at):
+            status = "unavailable"
+        else:
+            status = "recent"
+        return Response({"status": status, "last_synced_at": last_synced_at})
 
     def get_queryset(self):
-        queryset = dated_postings().order_by("-open_date", "id")
+        queryset = dated_postings(self.as_of).order_by("-open_date", "id")
         # Query parameters describe the collection, not the identity of a detail.
         if self.action != "list":
             return queryset

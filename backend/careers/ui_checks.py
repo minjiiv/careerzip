@@ -10,6 +10,57 @@ from community.ui_checks import JobsCommunityUITests
 from experiences.models import Experience, ExperienceAnalysis
 
 
+class DailyJobSyncUITests(JobsCommunityUITests):
+    def test_job_page_reload_shows_live_confirmation_and_cached_result(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            replies = iter(("updated", "recent"))
+            posts = []
+
+            def refresh_response(route):
+                posts.append(route.request.method)
+                route.fulfill(json={"status": next(replies), "last_synced_at": "2026-12-21T15:00:00Z"})
+
+            page.route("**/api/v1/job-postings/refresh/", refresh_response)
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_text("잡알리오 갱신 완료", exact=True)).to_be_visible()
+            expect(page.get_by_text("최근 잡알리오 갱신", exact=False)).to_be_visible()
+
+            page.reload()
+            expect(page.get_by_text("최근 갱신한 공고를 불러왔어요.", exact=True)).to_be_visible()
+            self.assertEqual(posts, ["POST", "POST"])
+
+    def test_open_job_list_refreshes_without_navigation_and_keeps_data_on_error(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            page.clock.install()
+            page.goto(self.base + "/jobs")
+            original = page.get_by_role("link", name="전용 검색 공고", exact=True)
+            expect(original).to_be_visible()
+
+            endpoint = "**/api/v1/job-postings/?*"
+            page.route(endpoint, lambda route: route.abort())
+            with page.expect_event("requestfailed", predicate=lambda req: "/api/v1/job-postings/?" in req.url):
+                page.clock.fast_forward(60_000)
+            expect(original).to_be_visible()
+            expect(page.get_by_role("alert")).to_have_count(0)
+            page.unroute(endpoint)
+
+            def synced_response(route):
+                original_response = route.fetch()
+                data = original_response.json()
+                data["last_synced_at"] = "2026-12-21T15:00:00Z"
+                data["as_of"] = "2026-12-22"
+                data["results"][0]["title"] = "자정에 갱신된 공고"
+                route.fulfill(response=original_response, json=data)
+
+            page.route(endpoint, synced_response)
+            page.clock.fast_forward(60_000)
+            expect(page.get_by_role("link", name="자정에 갱신된 공고", exact=True)).to_be_visible()
+            expect(page.get_by_text("잡알리오 갱신", exact=False)).to_be_visible()
+            expect(page).to_have_url(self.base + "/jobs")
+
+
 class ExperienceRecommendationUITests(JobsCommunityUITests):
     def test_experience_only_recommendation_reason_and_application_creation(self):
         self.author.target_role = ""

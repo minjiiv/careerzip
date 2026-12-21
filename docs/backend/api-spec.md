@@ -22,7 +22,8 @@
 | 필수 | GET / POST | `/applications/{id}/essays/` | 문항 목록·등록 | POST {question,draft,experience_ids} → 자소서 객체 | 본인 |
 | 필수 | GET / PATCH / DELETE | `/applications/{id}/essays/{essay_id}/` | 문항 상세·수정·삭제 | PATCH {question,draft,experience_ids} → 자소서 객체, DELETE 204 | 본인 |
 | 필수 | POST | `/applications/{id}/essay-matches/` | 문항별 경험 매칭 | {essay_id} → {required_skills,matches:[{experience_id,reason,direction,keywords,duplicate}]} (200) | 본인 |
-| 필수 | GET | `/job-postings/` | 공고 목록·검색 | ?q=&status=&region=&career=&job_category= → {count,results:[{id,title,organization,job_category,region,career,deadline,status}]} | 공개 |
+| 필수 | GET | `/job-postings/` | 공고 목록·검색 | ?q=&status=&region=&career=&job_category= → {count,as_of,last_synced_at,results:[{id,title,organization,job_category,region,career,deadline,status}]} | 공개 |
+| 보완 | GET / POST | `/job-postings/refresh/` | 잡알리오 갱신 상태 확인·요청 | 없음 → {status,last_synced_at}. POST는 CSRF 필요. 최근 1분 갱신 결과를 재사용 | 공개 |
 | 필수 | GET | `/job-postings/{id}/` | 공고 상세 | 없음 → {id,title,organization,job_category,region,career,open_date,deadline,status,source_url} | 공개 |
 | 필수 | GET | `/job-posting-recommendations/` | 맞춤형 공고 추천 | 없음 → {results:[{id,title,score,matched_keywords}],needs_profile} | 세션 |
 | 권장 | GET | `/dashboard/` | 통계와 임박 마감 | 없음 → {totals,stage_rates,stage_counts,role_counts,skills,experience_usage,upcoming} | 본인 |
@@ -87,7 +88,7 @@
 
 - 목록은 기존 `search`와 `q`를 모두 지원한다. 공백이 아닌 `q`가 있으면 우선 사용하며, 나머지는 기존 DRF 검색과 동일하게 제목·기관·직종·지역에서 검색한다. 둘 다 전달하면 두 검색을 결합하지 않는다.
 - `region`, `career`, `job_category`는 앞뒤 공백을 제거한 부분 일치 필터이며 검색·상태 필터와 AND 결합한다. 빈 필터는 무시하고, 필터링 후 기존 20건 페이지네이션을 적용한다.
-- 목록·상세에 `status`를 추가한다. 한국 날짜 기준 `upcoming`(접수 전), `open`(시작일 ≤ 오늘 ≤ 마감일), `closed`(마감 경과), `unknown`(날짜 누락 또는 시작일 > 마감일)이다. 목록에서 동일한 값으로 필터링하고 유효하지 않은 상태는 400을 반환한다. 원천 API의 조기 마감·취소 상태를 검증한 것은 아니며, 현재 저장된 접수 기간으로 계산한 상태다.
+- 목록·상세의 `status`는 한국 날짜 기준 `upcoming`(접수 전), `open`(시작일 ≤ 오늘 ≤ 마감일), `closed`(마감 경과 또는 성공적으로 수집한 잡알리오 접수 목록에서 제외), `unknown`(날짜 누락 또는 시작일 > 마감일)이다. 목록에서 동일한 값으로 필터링하고 유효하지 않은 상태는 400을 반환한다. 목록의 `as_of`는 상태 판정에 사용한 한국 날짜이고 `last_synced_at`은 마지막으로 성공한 잡알리오 동기화 시각이다. 동기화 이력이 없으면 `last_synced_at`은 null이다. 이전 공고와 기존 지원 연결은 유지된다.
 - 경험 역량은 본인 소유 `ExperienceAnalysis.competency_tags`만 사용한다. 프로필 기술과 합쳐 대소문자·공백을 정규화하고 중복 제거한다. 역량만 있어도 추천 가능하다. 기술·역량 점수는 일치한 고유 키워드 수 / 본인 고유 기술·역량 수 × 40이며, 없는 입력 항목의 가중치는 제외하고 100점으로 환산한다.
 - 양의 점수만 추천하며 점수 내림차순 → 마감일 → 공고 ID 순으로 최대 5건을 반환한다. `matched_keywords`는 일치한 기술·역량, 기존 추가 필드 `matched_role`은 일치한 희망 직무다. 공개 공고 응답에는 사용자 경험이나 분석 내용을 넣지 않는다.
 - 기존 `search`를 사용하는 Vue 목록 호출과 응답 필드를 보존한다. 상태 필터 컨트롤 및 상태 표시는 이번 API 보완 단위에서 추가하지 않았다.
@@ -99,6 +100,8 @@
 201: `{id, title, category, body, author, created_at}`. 작성자는 서버에서 지정. 게시글·댓글의 author는 공개용 `{id,username}`으로 반환한다.
 
 ## 4. 프런트엔드 연동
+
+- `GET /dashboard/`는 로그인한 사용자 본인의 기록만 집계한다. `stage_counts`는 지원의 현재 상태별 건수이며 `totals.in_progress`는 지원 완료·서류·필기·면접 상태의 합이다. `stage_rates`의 `passed`와 `decided`는 단계별 합격 건수와 합격·불합격이 기록된 전형 수다. 역량은 해당 태그를 가진 경험 수, 경험 활용은 해당 경험을 연결한 자소서 문항 수다. 마감 목록은 한국 날짜 기준 오늘부터 7일 뒤까지이며 종료된 지원은 제외한다.
 - [Vue 구성](../frontend/vue-structure.md)의 세션 확인은 `GET /profile/`을 사용한다. 지원 상태는 `planned`, `submitted`, `document`, `written`, `interview`, `accepted`, `rejected`를 제안한다. 전형 단계·결과 값은 [ERD](../design/erd/README.md)의 DBML을 기준으로 연동한다.
 - 경험 `description` 추가, 열거형 최종값, 날짜 필수 여부, 페이지 크기, GMS 응답 모델, 공고 상태 매핑은 팀 확인이 필요하다.
 - 목록 응답 필드의 추가/변경은 프론트 담당자와 먼저 공유하고 적용.

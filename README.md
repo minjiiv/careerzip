@@ -4,6 +4,8 @@
 
 ## Career.zip 기획·설계 산출물
 
+최신 필수 QA 결과는 [WBS 4.2 잡알리오·AI 오류 검증](docs/verification/minji-wbs42.md)에서 확인할 수 있습니다.
+
 최근 김민지 작업: [F08 API 보완·검증 및 실행 안내](docs/verification/minji-day2-f08.md)(`d3e9496`) · [잡알리오 fixture 529건·빈 DB 검증](docs/verification/minji-day2-fixtures.md)(`34f37f6`) · [STAR·자소서 API 및 실제 GMS 검증](docs/verification/minji-day2-ai.md)(세 번째 단위, 사용자 승인으로 로컬 커밋). 모두 `minji-day2`의 로컬 작업이며 Push·MR 리뷰·병합은 미완료입니다. 아래 권현주 작업 기록은 당시의 검증 이력이며, 김민지 후속 구현 상태는 연결된 최신 문서를 기준으로 확인합니다.
 
 | WBS | 산출물 |
@@ -36,6 +38,18 @@ Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf
 ```
 
 공고 목록과 상세는 `/api/v1/job-postings/`에서 조회합니다. 목록은 `?search=검색어`를 지원합니다. 로그인한 사용자는 `/api/v1/job-posting-recommendations/`에서 접수 중인 공고 추천을 최대 5건 받을 수 있습니다. 현재 추천은 프로필의 희망 직무와 기술을 사용합니다.
+
+### 채용공고 화면에서 잡알리오 갱신
+
+루트 `.env`의 `DATA_GO_KR_API_KEY`에 [잡알리오 채용정보 API](https://www.data.go.kr/data/15125273/openapi.do) 이용 키를 설정하고 마이그레이션을 적용합니다.
+
+```powershell
+.\.venv\Scripts\python.exe backend/manage.py migrate
+```
+
+채용공고 페이지(`/jobs`)를 열거나 새로고침하면 잡알리오에 최신 공고를 요청합니다. 최근 1분 안에 성공한 갱신 결과가 있으면 그 목록을 사용합니다. 여러 사람이 동시에 열면 한 요청의 갱신 결과를 공유합니다. 페이지에서 갱신 결과와 최근 성공 시각을 확인할 수 있고 연결에 실패하면 기존 목록이 표시됩니다.
+
+터미널에서 수동으로 수집하려면 `sync_job_postings --force`를 사용합니다.
 
 ## 프런트엔드 실행
 

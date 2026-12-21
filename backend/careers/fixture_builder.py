@@ -39,7 +39,7 @@ def build_alio_fixture(snapshot_path, *, minimum=500, as_of=None):
     rows = json.loads(raw.decode("utf-8"))
     if not isinstance(rows, list):
         raise ValueError("Expected a JSON array of normalized postings.")
-    fields = {field.name for field in JobPosting._meta.fields if not field.primary_key}
+    fields = {field.name for field in JobPosting._meta.fields if field.editable and not field.primary_key}
     by_id = {}
     non_alio = 0
     for index, row in enumerate(rows, start=1):

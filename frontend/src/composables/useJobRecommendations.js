@@ -11,25 +11,33 @@ export function useJobRecommendations() {
   const error = ref('')
   let requestId = 0
 
-  async function load() {
+  async function load({ background = false } = {}) {
+    if (background && !auth.isLoggedIn) return
     const current = ++requestId
-    results.value = []
-    needsProfile.value = false
-    error.value = ''
-    loading.value = auth.isLoggedIn
+    if (!background) {
+      results.value = []
+      needsProfile.value = false
+      error.value = ''
+      loading.value = auth.isLoggedIn
+    }
     if (!auth.isLoggedIn) return
     try {
       const { data } = await fetchJobRecommendations()
       if (current !== requestId) return
       results.value = data.results
       needsProfile.value = data.needs_profile
+      error.value = ''
     } catch (cause) {
-      if (current === requestId) error.value = parseError(cause).message
+      if (current === requestId && !background) error.value = parseError(cause).message
     } finally {
       if (current === requestId) loading.value = false
     }
   }
 
-  watch(() => auth.user, load, { immediate: true })
+  watch(
+    () => auth.user,
+    () => load(),
+    { immediate: true },
+  )
   return { results, needsProfile, loading, error, load }
 }

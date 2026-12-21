@@ -79,7 +79,7 @@ async function addApplication(payload) {
   <article v-else-if="job">
     <PageBanner
       :title="job.title"
-      :tone="deadlineTone(job.deadline)"
+      :tone="job.status === 'closed' ? 'gray' : deadlineTone(job.deadline)"
       back-to="/jobs"
       back-label="채용공고"
     >
@@ -87,7 +87,7 @@ async function addApplication(payload) {
         ><strong>{{ job.organization }}</strong></template
       >
       <template v-if="job.deadline" #art>
-        <span class="big-day">{{ dDay(job.deadline) }}</span>
+        <span class="big-day">{{ job.status === 'closed' ? '마감' : dDay(job.deadline) }}</span>
       </template>
       <div class="d-flex gap-2 flex-wrap">
         <a

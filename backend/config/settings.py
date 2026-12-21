@@ -11,6 +11,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / ".env")
 load_dotenv(BASE_DIR / ".env")
 
+DATA_GO_KR_API_KEY = os.getenv("DATA_GO_KR_API_KEY", "").strip()
+
 GMS_API_KEY = os.getenv("GMS_API_KEY", "")
 GMS_MODEL = os.getenv("GMS_MODEL", "")
 try:
