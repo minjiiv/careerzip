@@ -55,10 +55,6 @@ const growth = computed(() => growthOf(props.points))
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  padding: 1.5rem;
-  border-radius: var(--cz-radius);
-  background: linear-gradient(#f3f6ea 60%, #e6eed9);
   text-align: center;
 }
 .bubble {
