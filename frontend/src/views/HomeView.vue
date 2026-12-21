@@ -1,15 +1,19 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { fetchApplications } from '@/api/applications'
-import { dDay } from '@/utils/date'
+import { dDay, formatDate } from '@/utils/date'
+import { parseError } from '@/utils/errors'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import RecommendationList from '@/components/jobs/RecommendationList.vue'
 import { useJobRecommendations } from '@/composables/useJobRecommendations'
 
 const auth = useAuthStore()
 const upcoming = ref([])
+const upcomingLoading = ref(false)
+const upcomingError = ref('')
+let upcomingRequestId = 0
 const {
   results,
   needsProfile,
@@ -20,24 +24,34 @@ const {
 
 // 마감일이 지나지 않은 지원 건을 마감 순으로 최대 5건 보여준다.
 async function loadUpcoming() {
+  const current = ++upcomingRequestId
+  upcoming.value = []
+  upcomingError.value = ''
+  upcomingLoading.value = auth.isLoggedIn
   if (!auth.isLoggedIn) {
-    upcoming.value = []
     return
   }
   try {
-    const { data } = await fetchApplications()
-    const today = new Date().toISOString().slice(0, 10)
-    upcoming.value = data.results
+    const all = []
+    for (let page = 1; ; page += 1) {
+      const { data } = await fetchApplications({ page })
+      if (current !== upcomingRequestId) return
+      all.push(...data.results)
+      if (!data.next) break
+    }
+    const today = formatDate(new Date())
+    upcoming.value = all
       .filter((app) => app.deadline && app.deadline >= today)
       .sort((a, b) => a.deadline.localeCompare(b.deadline))
       .slice(0, 5)
-  } catch {
-    upcoming.value = []
+  } catch (error) {
+    if (current === upcomingRequestId) upcomingError.value = parseError(error).message
+  } finally {
+    if (current === upcomingRequestId) upcomingLoading.value = false
   }
 }
 
-onMounted(loadUpcoming)
-watch(() => auth.isLoggedIn, loadUpcoming)
+watch(() => auth.user, loadUpcoming, { immediate: true })
 </script>
 
 <template>
@@ -69,12 +83,17 @@ watch(() => auth.isLoggedIn, loadUpcoming)
     @retry="recommend"
   />
 
-  <section v-if="auth.isLoggedIn" class="panel">
+  <section v-if="auth.isLoggedIn" class="panel" aria-label="마감 임박 지원">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="h5 fw-bold mb-0">마감 임박 지원</h2>
       <RouterLink to="/applications" class="small">전체 보기</RouterLink>
     </div>
-    <ul v-if="upcoming.length" class="list-unstyled mb-0">
+    <p v-if="upcomingLoading" class="text-muted-cz mb-0">지원 일정을 불러오는 중이에요.</p>
+    <div v-else-if="upcomingError" role="alert">
+      <p>{{ upcomingError }}</p>
+      <button class="btn btn-outline-dark btn-sm" @click="loadUpcoming">지원 일정 다시 시도</button>
+    </div>
+    <ul v-else-if="upcoming.length" class="list-unstyled mb-0">
       <li
         v-for="app in upcoming"
         :key="app.id"

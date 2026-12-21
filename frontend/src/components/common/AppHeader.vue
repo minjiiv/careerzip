@@ -1,11 +1,14 @@
 <script setup>
+import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
+import { parseError } from '@/utils/errors'
 
 const auth = useAuthStore()
 const toast = useToastStore()
 const router = useRouter()
+const loggingOut = ref(false)
 
 const menus = [
   { to: '/jobs', label: '채용공고' },
@@ -16,9 +19,17 @@ const menus = [
 ]
 
 async function onLogout() {
-  await auth.logout()
-  toast.show('로그아웃했어요.')
-  router.push({ name: 'home' })
+  if (loggingOut.value) return
+  loggingOut.value = true
+  try {
+    await auth.logout()
+    toast.show('로그아웃했어요.')
+    await router.push({ name: 'home' })
+  } catch (error) {
+    toast.error(parseError(error).message)
+  } finally {
+    loggingOut.value = false
+  }
 }
 </script>
 
@@ -33,7 +44,12 @@ async function onLogout() {
       </ul>
       <div v-if="auth.isLoggedIn" class="d-flex align-items-center gap-3">
         <RouterLink to="/profile" class="menu-link">{{ auth.user.username }} 님</RouterLink>
-        <button type="button" class="btn btn-outline-dark btn-sm" @click="onLogout">
+        <button
+          type="button"
+          class="btn btn-outline-dark btn-sm"
+          :disabled="loggingOut"
+          @click="onLogout"
+        >
           로그아웃
         </button>
       </div>

@@ -3,13 +3,14 @@
 Run: manage.py test community.ui_checks --settings=config.browser_test_settings
 Requires frontend/node_modules, Playwright Chromium, and free ports 8000/5173.
 """
-from datetime import timedelta
+from datetime import datetime, time as clock_time, timedelta
 import os
 from pathlib import Path
 import re
 import subprocess
 import time
 from urllib.request import urlopen
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -18,6 +19,7 @@ from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
 from careers.models import JobPosting
+from applications.models import Application
 from .models import Comment, Post
 
 
@@ -295,3 +297,76 @@ class JobsCommunityUITests(LiveServerTestCase):
             expect(page).to_have_url(self.base + "/community")
             self.assertIsNone(page.evaluate("window.uiInjected ?? null"))
             self.assertEqual(errors, [])
+
+    def test_failed_logout_preserves_session_and_can_be_retried(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            self.login(page, "ui-author")
+            page.goto(self.base + "/profile")
+            page.route("**/api/v1/auth/logout/", lambda route: route.abort())
+            page.get_by_role("button", name="로그아웃", exact=True).click()
+            expect(page.get_by_role("button", name="로그아웃", exact=True)).to_be_visible()
+            expect(page.get_by_text("서버에 연결할 수 없어요.", exact=True)).to_be_visible()
+            self.assertEqual(page.request.get(self.base + "/api/v1/profile/").status, 200)
+            page.unroute("**/api/v1/auth/logout/")
+            self.logout(page)
+            self.assertEqual(page.request.get(self.base + "/api/v1/profile/").status, 403)
+            self.assertEqual(errors, [])
+
+    def test_home_upcoming_includes_older_pages_and_uses_local_calendar_date(self):
+        today = timezone.localdate()
+        Application.objects.create(
+            owner=self.author, company="오래된 등록 임박 지원", role="개발",
+            deadline=today + timedelta(days=1),
+        )
+        for index in range(20):
+            Application.objects.create(
+                owner=self.author, company=f"나중 마감 {index}", role="개발",
+                deadline=today + timedelta(days=30),
+            )
+        Application.objects.create(
+            owner=self.author, company="어제 마감 지원", role="개발", deadline=today - timedelta(days=1),
+        )
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            context = browser.new_context(timezone_id="Asia/Seoul")
+            page = context.new_page()
+            page.clock.install(time=datetime.combine(today, clock_time(0, 30), ZoneInfo("Asia/Seoul")))
+            self.login(page, "ui-author")
+            page.goto(self.base + "/")
+            expect(page.get_by_role("link", name="오래된 등록 임박 지원 · 개발", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="어제 마감 지원 · 개발", exact=True)).to_have_count(0)
+            expect(page.locator('a[href^="/applications/"]')).to_have_count(5)
+            page.route("**/api/v1/applications/?page=2", lambda route: route.abort())
+            page.reload()
+            upcoming = page.get_by_role("region", name="마감 임박 지원", exact=True)
+            expect(upcoming.get_by_role("alert")).to_contain_text("서버에 연결할 수 없어요.")
+            expect(upcoming.get_by_text("다가오는 마감이 없어요.")).to_have_count(0)
+            page.unroute("**/api/v1/applications/?page=2")
+            upcoming.get_by_role("button", name="지원 일정 다시 시도").click()
+            expect(upcoming.get_by_role("link", name="오래된 등록 임박 지원 · 개발", exact=True)).to_be_visible()
+            page.goto(self.base + "/applications")
+            expired = page.get_by_role("row").filter(has=page.get_by_role("link", name="어제 마감 지원", exact=True))
+            expect(expired.locator(".text-danger")).to_have_count(0)
+            expect(expired.locator(".text-muted-cz")).to_contain_text("D+1")
+
+    def test_lost_session_redirects_write_to_login_without_creating_application(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            self.login(page, "ui-author")
+            page.goto(self.base + f"/jobs/{self.job_id}")
+            page.get_by_role("button", name="지원 관리에 추가", exact=True).click()
+            page.context.clear_cookies(name="sessionid")
+            with page.expect_response(lambda r: "/api/v1/applications/" in r.url and r.request.method == "POST") as response:
+                page.get_by_role("button", name="등록", exact=True).click()
+            self.assertEqual(response.value.status, 403)
+            self.assertEqual(response.value.json()["code"], "not_authenticated")
+            expect(page).to_have_url(re.compile(r"/login\?redirect="))
+            expect(page.get_by_role("button", name="로그아웃", exact=True)).to_have_count(0)
+            page.goto(self.base + "/jobs")
+            expect(page.get_by_role("link", name="로그인하고 추천받기")).to_be_visible()
+            self.assertEqual(errors, [])
+        self.assertEqual(Application.objects.count(), 0)

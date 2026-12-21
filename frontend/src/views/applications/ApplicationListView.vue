@@ -27,7 +27,7 @@ const formKey = ref(0)
 const formBusy = ref(false)
 const formErrors = ref({})
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => formatDate(new Date())
 
 async function load() {
   loading.value = true
