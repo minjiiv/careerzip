@@ -16,7 +16,7 @@ defineEmits(['retry'])
 <template>
   <section class="panel mb-4" aria-label="맞춤 채용공고">
     <h2 class="h5 fw-bold">맞춤 채용공고</h2>
-    <p class="text-muted-cz small">희망 직무와 기술에 맞는 접수 중 공고를 최대 5개 추천해요.</p>
+    <p class="text-muted-cz small">희망 직무·기술·경험 역량에 맞는 접수 중 공고를 최대 5개 추천해요.</p>
     <p v-if="!loggedIn" class="mb-0">
       <RouterLink :to="{ name: 'login', query: { redirect: returnTo } }"
         >로그인하고 추천받기</RouterLink
@@ -38,7 +38,7 @@ defineEmits(['retry'])
         <div class="small mt-1">
           <span v-if="job.matched_role" class="me-2">직무: {{ job.matched_role }}</span>
           <span v-if="job.matched_keywords?.length"
-            >일치 기술: {{ job.matched_keywords.join(', ') }}</span
+            >일치 기술·역량: {{ job.matched_keywords.join(', ') }}</span
           >
         </div>
       </li>

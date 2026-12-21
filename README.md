@@ -4,6 +4,8 @@
 
 ## Career.zip 기획·설계 산출물
 
+최근 김민지 작업: [`minji-day2` F08 API 보완·검증 및 실행 안내](docs/verification/minji-day2-f08.md). 아래 권현주 작업 기록은 당시의 검증 이력이며, 김민지 후속 구현 상태는 이 문서를 기준으로 확인합니다.
+
 | WBS | 산출물 |
 |---|---|
 | 1.1 | [요구사항·우선순위·Git 협업 규칙](docs/planning/requirements-git.md) |
