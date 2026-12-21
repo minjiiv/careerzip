@@ -44,15 +44,20 @@ const maps = {
 
 export const labelOf = (kind, value) => maps[kind]?.[value] ?? value ?? ''
 
-export const STATUS_VARIANT = {
-  planned: 'secondary',
-  submitted: 'primary',
-  document: 'info',
-  written: 'info',
-  interview: 'warning',
-  accepted: 'success',
-  rejected: 'danger',
-  pending: 'secondary',
-  pass: 'success',
-  fail: 'danger',
+// 같은 경험은 어느 화면에서나 같은 색 폴더로 보인다.
+const EXPERIENCE_TONES = ['yellow', 'green', 'pink']
+export const experienceTone = (id) => EXPERIENCE_TONES[id % EXPERIENCE_TONES.length]
+
+// 배지 색(main.css의 .tone-*)
+export const STATUS_TONE = {
+  planned: 'gray',
+  submitted: 'blue',
+  document: 'blue',
+  written: 'blue',
+  interview: 'yellow',
+  accepted: 'green',
+  rejected: 'pink',
+  pending: 'gray',
+  pass: 'green',
+  fail: 'pink',
 }
