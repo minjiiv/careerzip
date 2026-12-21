@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { labelOf, STATUS_VARIANT } from '@/utils/constants'
+import { labelOf, STATUS_TONE } from '@/utils/constants'
 
 const props = defineProps({
   kind: { type: String, default: 'status' }, // status | outcome
@@ -8,9 +8,9 @@ const props = defineProps({
 })
 
 const label = computed(() => labelOf(props.kind, props.value))
-const variant = computed(() => STATUS_VARIANT[props.value] ?? 'secondary')
+const tone = computed(() => STATUS_TONE[props.value] ?? 'gray')
 </script>
 
 <template>
-  <span :class="['badge', 'rounded-pill', `text-bg-${variant}`]">{{ label }}</span>
+  <span :class="['tone-badge', `tone-${tone}`]">{{ label }}</span>
 </template>

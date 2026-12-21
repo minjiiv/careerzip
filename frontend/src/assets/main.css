@@ -1,38 +1,234 @@
 :root {
-  --cz-ink: #2d3340;
-  --cz-muted: #6b7280;
-  --cz-line: #d6dae1;
-  --cz-soft: #f1f3f6;
+  --cz-bg: #fffcf8;
+  --cz-ink: #2e2320;
+  --cz-muted: #6d655f;
+  --cz-line: #e9e4da;
+  --cz-soft: #eef3e4;
+
+  --cz-primary: #58783f;
+  --cz-primary-dark: #466230;
+  --cz-link: #4f6d38;
+  --cz-danger: #b9483f;
+
+  /* 카드·배지에 쓰는 파스텔 배경과 그 위의 글자색 */
+  --cz-green: #e3ecd3;
+  --cz-green-ink: #3f5a2b;
+  --cz-yellow: #fdeec8;
+  --cz-yellow-ink: #6e4f0c;
+  --cz-pink: #fbdfda;
+  --cz-pink-ink: #8c332b;
+  --cz-blue: #dfeaf3;
+  --cz-blue-ink: #2f5472;
+  --cz-gray: #efebe4;
+  --cz-gray-ink: #5c554f;
+
+  --cz-radius: 1.1rem;
+  --cz-shadow: 0 1px 3px rgba(70, 55, 40, 0.05);
+
+  /* Bootstrap 기본 색을 서비스 색으로 맞춘다. */
+  --bs-body-bg: var(--cz-bg);
+  --bs-body-color: var(--cz-ink);
+  --bs-border-color: var(--cz-line);
+  --bs-link-color: var(--cz-link);
+  --bs-link-hover-color: var(--cz-green-ink);
+  --bs-link-color-rgb: 79, 109, 56;
+  --bs-link-hover-color-rgb: 63, 90, 43;
+  --bs-danger-rgb: 185, 72, 63;
+  --bs-danger: var(--cz-danger);
 }
 
 body {
   color: var(--cz-ink);
   font-family:
+    'Pretendard Variable',
     'Pretendard',
     'Apple SD Gothic Neo',
     'Noto Sans KR',
+    'Malgun Gothic',
     system-ui,
     -apple-system,
     sans-serif;
+  letter-spacing: -0.01em;
   word-break: keep-all;
 }
 
-.btn-dark {
-  --bs-btn-bg: var(--cz-ink);
-  --bs-btn-border-color: var(--cz-ink);
+a {
+  text-underline-offset: 0.2em;
 }
 
-.page-title {
-  font-size: 1.6rem;
+:focus-visible {
+  outline: 3px solid rgba(88, 120, 63, 0.45);
+  outline-offset: 2px;
+}
+
+/* 버튼 */
+.btn {
+  --bs-btn-border-radius: 0.8rem;
+  --bs-btn-padding-x: 1.1rem;
+  --bs-btn-padding-y: 0.45rem;
+  --bs-btn-font-weight: 600;
+  --bs-btn-focus-box-shadow: 0 0 0 0.2rem rgba(88, 120, 63, 0.3);
+}
+
+.btn-sm {
+  --bs-btn-border-radius: 0.65rem;
+  --bs-btn-padding-x: 0.8rem;
+  --bs-btn-padding-y: 0.3rem;
+}
+
+.btn-lg {
+  --bs-btn-font-size: 1.05rem;
+  --bs-btn-padding-y: 0.7rem;
+  --bs-btn-border-radius: 0.9rem;
+}
+
+.btn-link {
+  --bs-btn-padding-x: 0.25rem;
+}
+
+/* 주 버튼 */
+.btn-dark {
+  --bs-btn-bg: var(--cz-primary);
+  --bs-btn-border-color: var(--cz-primary);
+  --bs-btn-hover-bg: var(--cz-primary-dark);
+  --bs-btn-hover-border-color: var(--cz-primary-dark);
+  --bs-btn-active-bg: var(--cz-primary-dark);
+  --bs-btn-active-border-color: var(--cz-primary-dark);
+  --bs-btn-disabled-bg: var(--cz-primary);
+  --bs-btn-disabled-border-color: var(--cz-primary);
+}
+
+/* 보조 버튼 */
+.btn-outline-dark {
+  --bs-btn-color: var(--cz-green-ink);
+  --bs-btn-border-color: #b9caa3;
+  --bs-btn-bg: #f7faf1;
+  --bs-btn-hover-color: var(--cz-green-ink);
+  --bs-btn-hover-bg: var(--cz-green);
+  --bs-btn-hover-border-color: var(--cz-primary);
+  --bs-btn-active-color: var(--cz-green-ink);
+  --bs-btn-active-bg: var(--cz-green);
+  --bs-btn-active-border-color: var(--cz-primary);
+  --bs-btn-disabled-color: var(--cz-green-ink);
+  --bs-btn-disabled-border-color: #b9caa3;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--cz-gray-ink);
+  --bs-btn-border-color: #d8d1c5;
+  --bs-btn-hover-color: var(--cz-ink);
+  --bs-btn-hover-bg: var(--cz-gray);
+  --bs-btn-hover-border-color: #c9c0b2;
+  --bs-btn-active-color: var(--cz-ink);
+  --bs-btn-active-bg: var(--cz-gray);
+  --bs-btn-active-border-color: #c9c0b2;
+}
+
+.btn-danger {
+  --bs-btn-bg: var(--cz-danger);
+  --bs-btn-border-color: var(--cz-danger);
+  --bs-btn-hover-bg: #9d3b33;
+  --bs-btn-hover-border-color: #9d3b33;
+  --bs-btn-active-bg: #9d3b33;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--cz-danger);
+  --bs-btn-border-color: #e6b8b2;
+  --bs-btn-hover-color: var(--cz-pink-ink);
+  --bs-btn-hover-bg: var(--cz-pink);
+  --bs-btn-hover-border-color: var(--cz-danger);
+  --bs-btn-active-color: var(--cz-pink-ink);
+  --bs-btn-active-bg: var(--cz-pink);
+  --bs-btn-active-border-color: var(--cz-danger);
+}
+
+/* 입력 */
+.form-control,
+.form-select {
+  background-color: #fff;
+  border-color: #ddd6ca;
+  border-radius: 0.8rem;
+  padding: 0.55rem 0.9rem;
+}
+
+.form-select {
+  padding-right: 2.25rem;
+}
+
+.form-control:focus,
+.form-control:focus-within,
+.form-select:focus {
+  border-color: var(--cz-primary);
+  box-shadow: 0 0 0 0.2rem rgba(88, 120, 63, 0.15);
+}
+
+.form-control::placeholder {
+  color: #8b837b;
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+/* 알림·모달·표 */
+.alert {
+  border-radius: 0.9rem;
+}
+
+.alert-success {
+  --bs-alert-color: var(--cz-green-ink);
+  --bs-alert-bg: var(--cz-green);
+  --bs-alert-border-color: #cbdab4;
+}
+
+.alert-danger {
+  --bs-alert-color: var(--cz-pink-ink);
+  --bs-alert-bg: #fdeeeb;
+  --bs-alert-border-color: #f2ccc6;
+}
+
+.modal {
+  --bs-modal-border-radius: var(--cz-radius);
+  --bs-modal-border-color: transparent;
+  --bs-modal-header-border-width: 0;
+  --bs-modal-footer-border-width: 0;
+  --bs-modal-header-padding: 1.4rem 1.4rem 0.4rem;
+}
+
+.modal-title {
   font-weight: 700;
+}
+
+.table {
+  --bs-table-bg: transparent;
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.9rem 1.1rem;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 공통 요소 */
+.page-title {
+  font-size: 1.7rem;
+  font-weight: 800;
   margin: 0;
 }
 
 .page-title small {
-  font-size: 0.9rem;
-  color: var(--cz-muted);
-  font-weight: 400;
-  margin-left: 0.4rem;
+  vertical-align: middle;
+  font-size: 0.85rem;
+  color: var(--cz-green-ink);
+  background: var(--cz-green);
+  border-radius: 999px;
+  padding: 0.1rem 0.65rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
 }
 
 .text-muted-cz {
@@ -41,23 +237,152 @@ body {
 
 .panel {
   border: 1px solid var(--cz-line);
-  border-radius: 0.5rem;
-  padding: 1.25rem;
+  border-radius: var(--cz-radius);
+  padding: 1.5rem;
   background: #fff;
+  box-shadow: var(--cz-shadow);
 }
 
 .chip {
   display: inline-block;
   border: 1px solid var(--cz-line);
-  border-radius: 999px;
-  padding: 0.05rem 0.6rem;
-  font-size: 0.8rem;
+  border-radius: 0.55rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.82rem;
   margin: 0 0.25rem 0.25rem 0;
   background: #fff;
+}
+
+.tone-green {
+  --tone-bg: var(--cz-green);
+  --tone-soft: #f5f8ee;
+  --tone-ink: var(--cz-green-ink);
+  --tone-fill: #bdd2a3;
+}
+
+.tone-yellow {
+  --tone-bg: var(--cz-yellow);
+  --tone-soft: #fff8e8;
+  --tone-ink: var(--cz-yellow-ink);
+  --tone-fill: #f5d58f;
+}
+
+.tone-pink {
+  --tone-bg: var(--cz-pink);
+  --tone-soft: #fef2f0;
+  --tone-ink: var(--cz-pink-ink);
+  --tone-fill: #f2b5ac;
+}
+
+.tone-blue {
+  --tone-bg: var(--cz-blue);
+  --tone-ink: var(--cz-blue-ink);
+}
+
+.tone-gray {
+  --tone-bg: var(--cz-gray);
+  --tone-ink: var(--cz-gray-ink);
+}
+
+.tone-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--tone-ink);
+  background: var(--tone-bg);
+}
+
+.icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+  font-size: 1.8rem;
+  color: var(--tone-ink);
+  background: var(--tone-bg);
+}
+
+/* 목록에서 제목으로 쓰는 링크 */
+.title-link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.title-link:hover {
+  color: var(--cz-link);
+  text-decoration: underline;
+}
+
+/* 이름과 값을 나란히 보여주는 상세 정보 */
+.info-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1.25rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-radius: 0.9rem;
+  background: #faf7f1;
+}
+
+.info-list dt {
+  color: var(--cz-muted);
+  font-weight: 500;
+}
+
+.info-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 읽거나 입력하는 화면은 줄이 너무 길어지지 않게 한다. */
+.narrow {
+  max-width: 860px;
+  margin-inline: auto;
 }
 
 .back-link {
   color: var(--cz-muted);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.back-link:hover {
+  color: var(--cz-link);
+}
+
+/* 오른쪽 등록 창 */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(46, 35, 32, 0.3);
+  z-index: 1040;
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(520px, 100%);
+  background: var(--cz-bg);
+  padding: 1.75rem;
+  overflow-y: auto;
+  z-index: 1050;
+  border-radius: var(--cz-radius) 0 0 var(--cz-radius);
+  box-shadow: -4px 0 24px rgba(70, 55, 40, 0.15);
+}
+
+@media (max-width: 575.98px) {
+  .panel {
+    padding: 1.1rem;
+  }
+
+  .drawer {
+    border-radius: 0;
+  }
 }

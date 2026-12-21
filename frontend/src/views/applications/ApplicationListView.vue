@@ -126,7 +126,7 @@ async function onCreate(payload) {
         <tbody>
           <tr v-for="app in items" :key="app.id">
             <td>
-              <RouterLink :to="`/applications/${app.id}`" class="fw-bold text-reset">
+              <RouterLink :to="`/applications/${app.id}`" class="title-link">
                 {{ app.company }}
               </RouterLink>
             </td>
@@ -175,34 +175,19 @@ async function onCreate(payload) {
 .nav-pills .nav-link {
   color: var(--cz-muted);
   border: 1px solid var(--cz-line);
-  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.35rem 1rem;
 }
 .nav-pills .nav-link.active {
-  background: var(--cz-ink);
-  border-color: var(--cz-ink);
-  color: #fff;
+  background: var(--cz-green);
+  border-color: var(--cz-green);
+  color: var(--cz-green-ink);
+  font-weight: 700;
 }
 .table th {
   color: var(--cz-muted);
   font-weight: 500;
   font-size: 0.9rem;
-}
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.25);
-  z-index: 1040;
-}
-.drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(520px, 100%);
-  background: #fff;
-  padding: 1.5rem;
-  overflow-y: auto;
-  z-index: 1050;
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.1);
 }
 </style>

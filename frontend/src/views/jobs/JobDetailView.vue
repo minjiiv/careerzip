@@ -6,7 +6,7 @@ import { createApplication } from '@/api/applications'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
-import { dDay, formatDate } from '@/utils/date'
+import { dDay, deadlineTone, formatDate } from '@/utils/date'
 import { httpUrl } from '@/utils/urls'
 import ApplicationForm from '@/components/applications/ApplicationForm.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
@@ -60,28 +60,32 @@ async function addApplication(payload) {
 </script>
 
 <template>
-  <RouterLink to="/jobs" class="back-link">← 채용공고</RouterLink>
+  <RouterLink to="/jobs" class="back-link narrow d-block">← 채용공고</RouterLink>
   <LoadingSkeleton v-if="loading" class="mt-3" />
   <div v-else-if="error" class="panel mt-3" role="alert">
     <p>{{ error }}</p>
     <button class="btn btn-outline-dark" @click="load">다시 시도</button>
   </div>
-  <article v-else-if="job" class="panel mt-3">
-    <p class="text-muted-cz">{{ job.organization }}</p>
+  <article v-else-if="job" class="panel narrow mt-3">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+      <span class="text-muted-cz">{{ job.organization }}</span>
+      <span v-if="job.deadline" :class="['tone-badge', `tone-${deadlineTone(job.deadline)}`]">{{
+        dDay(job.deadline)
+      }}</span>
+    </div>
     <h1 class="page-title mb-3">{{ job.title }}</h1>
-    <dl class="row">
-      <dt class="col-sm-3">직종</dt>
-      <dd class="col-sm-9">{{ job.job_category || '미기재' }}</dd>
-      <dt class="col-sm-3">근무 지역</dt>
-      <dd class="col-sm-9">{{ job.region || '미기재' }}</dd>
-      <dt class="col-sm-3">경력</dt>
-      <dd class="col-sm-9">{{ job.career || '미기재' }}</dd>
-      <dt class="col-sm-3">접수 시작</dt>
-      <dd class="col-sm-9">{{ formatDate(job.open_date) || '미기재' }}</dd>
-      <dt class="col-sm-3">마감</dt>
-      <dd class="col-sm-9">
+    <dl class="info-list mb-4">
+      <dt>직종</dt>
+      <dd>{{ job.job_category || '미기재' }}</dd>
+      <dt>근무 지역</dt>
+      <dd>{{ job.region || '미기재' }}</dd>
+      <dt>경력</dt>
+      <dd>{{ job.career || '미기재' }}</dd>
+      <dt>접수 시작</dt>
+      <dd>{{ formatDate(job.open_date) || '미기재' }}</dd>
+      <dt>마감</dt>
+      <dd>
         {{ formatDate(job.deadline) || '미기재' }}
-        <span v-if="job.deadline">({{ dDay(job.deadline) }})</span>
       </dd>
     </dl>
     <div class="d-flex gap-2 flex-wrap mb-3">
@@ -104,7 +108,7 @@ async function addApplication(payload) {
       >
     </div>
     <template v-if="adding && auth.isLoggedIn">
-      <h2 class="h5">지원 정보 확인</h2>
+      <h2 class="h5 fw-bold border-top pt-4 mt-4 mb-3">지원 정보 확인</h2>
       <ApplicationForm
         :initial="{
           company: job.organization,

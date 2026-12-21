@@ -32,10 +32,10 @@ defineEmits(['retry'])
       <RouterLink to="/profile">프로필에서 희망 직무나 기술을 입력해 주세요.</RouterLink>
     </p>
     <ul v-else-if="results.length" class="list-unstyled mb-0">
-      <li v-for="job in results" :key="job.id" class="py-2 border-bottom">
-        <RouterLink :to="`/jobs/${job.id}`" class="fw-bold">{{ job.title }}</RouterLink>
-        <span class="ms-2 badge text-bg-secondary">{{ job.score }}점</span>
-        <div class="small mt-1">
+      <li v-for="job in results" :key="job.id" class="recommendation">
+        <RouterLink :to="`/jobs/${job.id}`" class="title-link">{{ job.title }}</RouterLink>
+        <span class="ms-2 tone-badge tone-green">{{ job.score }}점</span>
+        <div class="small text-muted-cz mt-1">
           <span v-if="job.matched_role" class="me-2">직무: {{ job.matched_role }}</span>
           <span v-if="job.matched_keywords?.length"
             >일치 기술·역량: {{ job.matched_keywords.join(', ') }}</span
@@ -46,3 +46,13 @@ defineEmits(['retry'])
     <p v-else class="text-muted-cz mb-0">현재 조건에 맞는 접수 중 공고가 없어요.</p>
   </section>
 </template>
+
+<style scoped>
+.recommendation {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--cz-line);
+}
+.recommendation:last-child {
+  padding-bottom: 0;
+}
+</style>

@@ -12,7 +12,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { useQuerySync } from '@/composables/useQuerySync'
-import { canEdit, canDelete, postCategoryLabel } from '@/utils/community'
+import { canEdit, canDelete, postCategoryLabel, postCategoryTone } from '@/utils/community'
 import { formatDateTime } from '@/utils/date'
 import { parseError } from '@/utils/errors'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
@@ -136,17 +136,19 @@ async function removeComment() {
 </script>
 
 <template>
-  <RouterLink to="/community" class="back-link">← 커뮤니티</RouterLink>
+  <RouterLink to="/community" class="back-link narrow d-block">← 커뮤니티</RouterLink>
   <LoadingSkeleton v-if="loading" class="mt-3" />
   <div v-else-if="error" class="panel mt-3" role="alert">
     <p>{{ error }}</p>
     <button class="btn btn-outline-dark" @click="load">다시 시도</button>
   </div>
   <template v-else-if="post">
-    <article class="panel mt-3 mb-4">
-      <span class="chip">{{ postCategoryLabel(post.category) }}</span>
+    <article class="panel narrow mt-3 mb-4">
+      <span :class="['tone-badge', `tone-${postCategoryTone(post.category)}`]">{{
+        postCategoryLabel(post.category)
+      }}</span>
       <h1 class="page-title mt-2">{{ post.title }}</h1>
-      <p class="small text-muted-cz">
+      <p class="small text-muted-cz border-bottom pb-3">
         {{ post.author.username }} · {{ formatDateTime(post.created_at) }}
       </p>
       <p class="post-body">{{ post.body }}</p>
@@ -167,8 +169,8 @@ async function removeComment() {
         </button>
       </div>
     </article>
-    <section class="panel" aria-label="댓글">
-      <h2 class="h5">댓글 {{ count }}개</h2>
+    <section class="panel narrow" aria-label="댓글">
+      <h2 class="h5 fw-bold">댓글 {{ count }}개</h2>
       <CommentList
         :comments="comments"
         :user="auth.user"

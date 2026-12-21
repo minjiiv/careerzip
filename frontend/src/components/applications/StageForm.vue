@@ -88,7 +88,7 @@ function onSubmit() {
 .stage-form {
   background: var(--cz-soft);
   border: 1px solid var(--cz-line);
-  border-radius: 0.5rem;
+  border-radius: 0.9rem;
   padding: 1rem;
 }
 </style>

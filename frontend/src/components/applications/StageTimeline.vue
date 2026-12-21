@@ -67,7 +67,7 @@ const emit = defineEmits(['edit', 'save-stage', 'cancel-edit', 'delete-stage'])
   top: 0.35rem;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--cz-ink);
+  border: 2px solid var(--cz-primary);
   border-radius: 50%;
   background: #fff;
 }

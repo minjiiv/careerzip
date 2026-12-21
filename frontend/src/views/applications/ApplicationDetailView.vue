@@ -11,7 +11,7 @@ import {
   updateStage,
 } from '@/api/applications'
 import { useToastStore } from '@/stores/toast'
-import { dDay, formatDate } from '@/utils/date'
+import { dDay, deadlineTone, formatDate } from '@/utils/date'
 import { parseError } from '@/utils/errors'
 import ApplicationForm from '@/components/applications/ApplicationForm.vue'
 import StageForm from '@/components/applications/StageForm.vue'
@@ -183,19 +183,25 @@ async function onDeleteStage() {
     <section class="col-lg-5">
       <div class="panel">
         <template v-if="!editing">
-          <h1 class="h4 fw-bold">{{ app.company }} · {{ app.role }}</h1>
-          <p class="mb-2">상태 <StatusBadge :value="app.status" /></p>
-          <p class="mb-2">
-            마감
-            <template v-if="app.deadline">
-              {{ formatDate(app.deadline) }} ({{ dDay(app.deadline) }})
+          <h1 class="h4 fw-bold mb-3">{{ app.company }} · {{ app.role }}</h1>
+          <dl class="info-list mb-4">
+            <dt>상태</dt>
+            <dd><StatusBadge :value="app.status" /></dd>
+            <dt>마감</dt>
+            <dd v-if="app.deadline">
+              {{ formatDate(app.deadline) }}
+              <span :class="['tone-badge ms-1', `tone-${deadlineTone(app.deadline)}`]">
+                {{ dDay(app.deadline) }}
+              </span>
+            </dd>
+            <dd v-else class="text-muted-cz">미정</dd>
+            <template v-if="app.posting_url">
+              <dt>공고</dt>
+              <dd>
+                <a :href="app.posting_url" target="_blank" rel="noopener noreferrer">원문 링크 ↗</a>
+              </dd>
             </template>
-            <span v-else class="text-muted-cz">미정</span>
-          </p>
-          <p v-if="app.posting_url" class="mb-3">
-            공고
-            <a :href="app.posting_url" target="_blank" rel="noopener noreferrer">원문 링크 ↗</a>
-          </p>
+          </dl>
           <h2 class="h6 fw-bold">기업 인재상</h2>
           <p class="pre-line text-muted-cz">{{ app.values || '입력한 인재상이 없어요.' }}</p>
           <div class="d-flex gap-2 mb-4">
