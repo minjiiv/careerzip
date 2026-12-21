@@ -78,8 +78,8 @@ async function save(payload) {
 </script>
 
 <template>
-  <RouterLink to="/community" class="back-link">← 커뮤니티</RouterLink>
-  <h1 class="page-title my-3">{{ editing ? '게시글 수정' : '글쓰기' }}</h1>
+  <RouterLink to="/community" class="back-link narrow d-block">← 커뮤니티</RouterLink>
+  <h1 class="page-title narrow my-3">{{ editing ? '게시글 수정' : '글쓰기' }}</h1>
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">
     <p>{{ error }}</p>
@@ -88,7 +88,7 @@ async function save(payload) {
   <PostForm
     v-else
     :key="`${route.name}-${route.params.id ?? 'new'}`"
-    class="panel"
+    class="panel narrow"
     :initial="post"
     :errors="errors"
     :busy="busy"

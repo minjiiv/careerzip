@@ -235,7 +235,7 @@ function removeExperience(id) {
   <div v-else-if="app" class="row g-3">
     <section class="col-lg-3" aria-label="문항 목록">
       <div class="panel">
-        <h2 class="h6 fw-bold">문항</h2>
+        <h2 class="h5 fw-bold mb-3">문항</h2>
         <p v-if="!essays.length" class="text-muted-cz small">첫 문항을 작성해 보세요.</p>
         <ul class="list-unstyled mb-2">
           <li v-for="(essay, index) in essays" :key="essay.id" class="d-flex gap-1 mb-2">
@@ -324,7 +324,7 @@ function removeExperience(id) {
   flex: 1 1 auto;
   min-width: 0;
   border: 1px solid var(--cz-line);
-  border-radius: 0.35rem;
+  border-radius: 0.8rem;
   padding: 0.5rem 0.65rem;
   background: #fff;
   color: inherit;
@@ -333,7 +333,7 @@ function removeExperience(id) {
 }
 .essay-item.active {
   background: var(--cz-soft);
-  border-color: var(--cz-ink);
+  border-color: var(--cz-primary);
 }
 .essay-title {
   display: -webkit-box;

@@ -6,7 +6,7 @@ import { useQuerySync } from '@/composables/useQuerySync'
 import { useJobRecommendations } from '@/composables/useJobRecommendations'
 import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
-import { dDay, formatDate } from '@/utils/date'
+import { dDay, deadlineTone, formatDate } from '@/utils/date'
 import RecommendationList from '@/components/jobs/RecommendationList.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -98,17 +98,24 @@ watch(
     <div class="row g-3">
       <div v-for="job in items" :key="job.id" class="col-md-6">
         <article class="panel h-100">
-          <p class="small text-muted-cz mb-1">{{ job.organization }}</p>
-          <h2 class="h5">
-            <RouterLink :to="`/jobs/${job.id}`">{{ job.title }}</RouterLink>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="small text-muted-cz">{{ job.organization }}</span>
+            <span
+              v-if="job.deadline"
+              :class="['tone-badge', `tone-${deadlineTone(job.deadline)}`]"
+              >{{ dDay(job.deadline) }}</span
+            >
+          </div>
+          <h2 class="h5 mb-3">
+            <RouterLink :to="`/jobs/${job.id}`" class="title-link">{{ job.title }}</RouterLink>
           </h2>
-          <p class="small mb-2">
-            {{ job.job_category || '직종 미기재' }} · {{ job.region || '지역 미기재' }} ·
-            {{ job.career || '경력 미기재' }}
-          </p>
-          <p class="small mb-0">
+          <div>
+            <span class="chip">{{ job.job_category || '직종 미기재' }}</span>
+            <span class="chip">{{ job.region || '지역 미기재' }}</span>
+            <span class="chip">{{ job.career || '경력 미기재' }}</span>
+          </div>
+          <p class="small text-muted-cz mt-2 mb-0">
             마감: {{ formatDate(job.deadline) || '미기재' }}
-            <span v-if="job.deadline">({{ dDay(job.deadline) }})</span>
           </p>
         </article>
       </div>

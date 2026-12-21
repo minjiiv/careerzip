@@ -10,9 +10,10 @@ import {
   updateExperience,
 } from '@/api/experiences'
 import { useToastStore } from '@/stores/toast'
-import { labelOf } from '@/utils/constants'
+import { experienceTone, labelOf } from '@/utils/constants'
 import { formatDate } from '@/utils/date'
 import { parseError } from '@/utils/errors'
+import FolderIcon from '@/components/experiences/FolderIcon.vue'
 import ExperienceForm from '@/components/experiences/ExperienceForm.vue'
 import StarResultCard from '@/components/experiences/StarResultCard.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
@@ -162,15 +163,20 @@ async function onDelete() {
     <section class="col-lg-5">
       <div class="panel">
         <template v-if="!editing">
-          <span class="chip">{{ labelOf('category', experience.category) }}</span>
-          <h1 class="h4 fw-bold mt-2">{{ experience.title }}</h1>
-          <dl class="row small mb-3">
-            <dt class="col-3 text-muted-cz">소속</dt>
-            <dd class="col-9">{{ experience.organization || '-' }}</dd>
-            <dt class="col-3 text-muted-cz">역할</dt>
-            <dd class="col-9">{{ experience.role || '-' }}</dd>
-            <dt class="col-3 text-muted-cz">기간</dt>
-            <dd class="col-9">
+          <div :class="['folder-head', `tone-${experienceTone(experience.id)}`]">
+            <FolderIcon />
+            <div>
+              <span class="tone-badge">{{ labelOf('category', experience.category) }}</span>
+              <h1 class="h4 fw-bold mt-2 mb-0">{{ experience.title }}</h1>
+            </div>
+          </div>
+          <dl class="info-list small mb-4">
+            <dt>소속</dt>
+            <dd>{{ experience.organization || '-' }}</dd>
+            <dt>역할</dt>
+            <dd>{{ experience.role || '-' }}</dd>
+            <dt>기간</dt>
+            <dd>
               {{ formatDate(experience.started_on) }} ~
               {{ experience.ended_on ? formatDate(experience.ended_on) : '진행 중' }}
             </dd>
@@ -241,5 +247,15 @@ async function onDelete() {
 <style scoped>
 .pre-line {
   white-space: pre-line;
+}
+.folder-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: -0.5rem -0.5rem 1rem;
+  padding: 1.1rem;
+  border-radius: 0.9rem;
+  background: var(--tone-soft);
+  overflow-wrap: anywhere;
 }
 </style>

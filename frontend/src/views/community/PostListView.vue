@@ -6,7 +6,7 @@ import { useQuerySync } from '@/composables/useQuerySync'
 import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
 import { formatDateTime } from '@/utils/date'
-import { postCategoryLabel } from '@/utils/community'
+import { postCategoryLabel, postCategoryTone } from '@/utils/community'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
@@ -88,11 +88,13 @@ watch(
   />
   <EmptyState v-else-if="!items.length" message="아직 게시글이 없어요. 첫 이야기를 나눠 보세요." />
   <template v-else>
-    <ul class="list-unstyled panel">
-      <li v-for="post in items" :key="post.id" class="post-item py-3 border-bottom">
-        <span class="chip">{{ postCategoryLabel(post.category) }}</span>
+    <ul class="list-unstyled panel py-2">
+      <li v-for="post in items" :key="post.id" class="post-item">
+        <span :class="['tone-badge', `tone-${postCategoryTone(post.category)}`]">{{
+          postCategoryLabel(post.category)
+        }}</span>
         <h2 class="h5 mt-2">
-          <RouterLink :to="`/community/${post.id}`">{{ post.title }}</RouterLink>
+          <RouterLink :to="`/community/${post.id}`" class="title-link">{{ post.title }}</RouterLink>
         </h2>
         <p class="small text-muted-cz mb-0">
           {{ post.author.username }} · {{ formatDateTime(post.created_at) }}
@@ -106,3 +108,13 @@ watch(
     />
   </template>
 </template>
+
+<style scoped>
+.post-item {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--cz-line);
+}
+.post-item:last-child {
+  border-bottom: 0;
+}
+</style>

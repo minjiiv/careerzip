@@ -19,7 +19,7 @@ const emit = defineEmits(['request', 'use', 'register'])
 <template>
   <div class="panel">
     <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-      <h2 class="h6 fw-bold mb-0">AI 경험 추천</h2>
+      <h2 class="h5 fw-bold mb-0">AI 경험 추천</h2>
       <button
         v-if="hasExperiences"
         type="button"
@@ -74,7 +74,7 @@ const emit = defineEmits(['request', 'use', 'register'])
         >
           <h3 class="h6 fw-bold">
             {{ index + 1 }}. {{ match.title }}
-            <span v-if="match.duplicateLabel" class="badge duplicate">
+            <span v-if="match.duplicateLabel" class="tone-badge tone-pink duplicate">
               {{ match.duplicateLabel }}
             </span>
           </h3>
@@ -106,9 +106,10 @@ const emit = defineEmits(['request', 'use', 'register'])
 
 <style scoped>
 .match-card {
-  border: 1px solid var(--cz-line);
-  border-radius: 0.5rem;
-  padding: 0.9rem;
+  border: 1px solid var(--cz-yellow);
+  border-radius: 0.9rem;
+  padding: 1rem;
+  background: #fffaf0;
   margin-bottom: 0.75rem;
   overflow-wrap: anywhere;
 }
@@ -119,9 +120,6 @@ const emit = defineEmits(['request', 'use', 'register'])
   margin-bottom: 0.15rem;
 }
 .duplicate {
-  color: var(--bs-danger);
-  border: 1px solid var(--bs-danger);
-  border-radius: 999px;
   white-space: normal;
 }
 </style>

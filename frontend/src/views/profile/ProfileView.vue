@@ -4,6 +4,7 @@ import { fetchProfile, updateProfile } from '@/api/profile'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
+import AppIcon from '@/components/common/AppIcon.vue'
 import TagInput from '@/components/common/TagInput.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 
@@ -61,9 +62,12 @@ async function onSubmit() {
     <LoadingSkeleton v-if="loading" :rows="4" />
 
     <form v-else class="panel" novalidate @submit.prevent="onSubmit">
-      <div class="mb-3">
-        <span class="form-label d-block">아이디</span>
-        <strong>{{ auth.user?.username }}</strong>
+      <div class="d-flex align-items-center gap-3 border-bottom pb-4 mb-4">
+        <span class="icon-box tone-green rounded-circle"><AppIcon name="user" /></span>
+        <div>
+          <span class="text-muted-cz small d-block">아이디</span>
+          <strong class="fs-5">{{ auth.user?.username }}</strong>
+        </div>
       </div>
       <div class="row g-3 mb-3">
         <div class="col-md-6">

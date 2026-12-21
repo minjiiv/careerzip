@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
+import FolderMascot from '@/components/common/FolderMascot.vue'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -42,7 +43,10 @@ async function onSubmit() {
 
 <template>
   <section class="auth-box panel mx-auto">
-    <h1 class="page-title mb-4">회원가입</h1>
+    <div class="text-center">
+      <FolderMascot class="mascot" />
+      <h1 class="page-title mt-2 mb-4">회원가입</h1>
+    </div>
     <form novalidate @submit.prevent="onSubmit">
       <div class="mb-3">
         <label for="signup-username" class="form-label">아이디</label>
@@ -84,7 +88,7 @@ async function onSubmit() {
         <div class="invalid-feedback">{{ errors.passwordConfirm }}</div>
       </div>
       <p v-if="message" class="text-danger small">{{ message }}</p>
-      <button type="submit" class="btn btn-dark w-100" :disabled="busy">
+      <button type="submit" class="btn btn-dark btn-lg w-100" :disabled="busy">
         {{ busy ? '가입 중…' : '가입하기' }}
       </button>
     </form>
@@ -97,7 +101,11 @@ async function onSubmit() {
 
 <style scoped>
 .auth-box {
-  max-width: 420px;
-  margin-top: 2rem;
+  max-width: 440px;
+  margin-top: 1.5rem;
+  padding: 2rem;
+}
+.mascot {
+  width: 7rem;
 }
 </style>

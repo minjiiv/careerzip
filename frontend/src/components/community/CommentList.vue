@@ -15,7 +15,7 @@ defineEmits(['edit', 'save', 'cancel', 'delete'])
 
 <template>
   <ul class="list-unstyled">
-    <li v-for="comment in comments" :key="comment.id" class="comment-item border-bottom py-3">
+    <li v-for="comment in comments" :key="comment.id" class="comment-item">
       <p class="small">
         <strong>{{ comment.author.username }}</strong> · {{ formatDateTime(comment.created_at) }}
       </p>
@@ -56,5 +56,11 @@ defineEmits(['edit', 'save', 'cancel', 'delete'])
 .comment-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.comment-item {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.9rem;
+  background: #faf7f1;
 }
 </style>

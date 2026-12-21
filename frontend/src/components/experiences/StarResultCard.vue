@@ -17,10 +17,10 @@ const props = defineProps({
 const emit = defineEmits(['reload', 'analyze', 'save'])
 
 const STAR_FIELDS = [
-  { name: 'situation', letter: 'S', label: '상황' },
-  { name: 'task', letter: 'T', label: '과제' },
-  { name: 'action', letter: 'A', label: '행동' },
-  { name: 'result', letter: 'R', label: '결과' },
+  { name: 'situation', tone: 'green', letter: 'S', label: '상황' },
+  { name: 'task', tone: 'yellow', letter: 'T', label: '과제' },
+  { name: 'action', tone: 'pink', letter: 'A', label: '행동' },
+  { name: 'result', tone: 'blue', letter: 'R', label: '결과' },
 ]
 // 서버 제한(experiences/serializers.py)과 값이 같아야 한다.
 const MAX_ITEMS = 20
@@ -84,7 +84,7 @@ function onSubmit() {
 <template>
   <div class="panel">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <h2 class="h6 fw-bold mb-0">AI STAR 분석</h2>
+      <h2 class="h5 fw-bold mb-0">AI STAR 분석</h2>
       <div v-if="analysis && !editing" class="d-flex gap-2">
         <button
           type="button"
@@ -192,14 +192,14 @@ function onSubmit() {
       <template v-else-if="analysis">
         <dl class="mb-3">
           <div v-for="field in STAR_FIELDS" :key="field.name" class="d-flex gap-3 mb-3">
-            <dt class="star-letter" :title="field.label">
+            <dt :class="['star-letter', `tone-${field.tone}`]" :title="field.label">
               <span aria-hidden="true">{{ field.letter }}</span>
               <span class="visually-hidden">{{ field.label }}</span>
             </dt>
             <dd class="pre-line mb-0">{{ analysis[field.name] }}</dd>
           </div>
         </dl>
-        <div class="row g-3 small">
+        <div class="summary row g-3 small">
           <div class="col-md-4">
             <h3 class="h6 small fw-bold">핵심 역량</h3>
             <span v-for="(tag, index) in analysis.competency_tags" :key="index" class="chip">
@@ -257,14 +257,22 @@ function onSubmit() {
 .star-letter {
   flex: 0 0 2rem;
   height: 2rem;
-  line-height: 1.9rem;
+  line-height: 2rem;
   text-align: center;
-  border: 1px solid var(--cz-ink);
-  border-radius: 0.35rem;
+  color: var(--tone-ink);
+  background: var(--tone-bg);
+  border-radius: 0.6rem;
 }
 .empty-analysis {
   background: var(--cz-soft);
-  border-radius: 0.5rem;
-  padding: 1.25rem;
+  border-radius: 0.9rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.summary {
+  margin: 1.25rem 0 0;
+  padding: 0 0.75rem 1.1rem;
+  border-radius: 0.9rem;
+  background: #faf7f1;
 }
 </style>
