@@ -23,7 +23,9 @@ python -m venv .venv
 
 필요한 경우 루트의 `.env.example`을 `.env`로 복사해 값을 설정합니다. 잡알리오·클린아이 수집의 인증키는 `DATA_GO_KR_API_KEY`입니다. `collect_jobs.py`의 수집본은 정규화된 JSON이며, 제출용 Django fixture는 로드 검증 후 준비합니다.
 
-Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf/`로 토큰을 받은 뒤 변경 요청에 `X-CSRFToken`을 보냅니다. 로그인 후에는 갱신된 CSRF 쿠키의 값을 사용합니다. 현재 API는 인증·프로필, 경험 등록/조회/수정/삭제 및 분류·텍스트 검색, 지원·전형 기록을 제공합니다. 경험 역량 필터는 STAR 분석 모델과 연동할 때 구현합니다.
+Vue는 개발 중 `/api`를 Django로 프록시합니다. `GET /api/v1/auth/csrf/`로 토큰을 받은 뒤 변경 요청에 `X-CSRFToken`을 보냅니다. 로그인 후에는 갱신된 CSRF 쿠키의 값을 사용합니다. 현재 API는 인증·프로필, 경험 CRUD·분류·텍스트 검색·역량 필터, 지원·전형 기록을 제공합니다. 역량 필터(`?competency=협업`)는 저장된 분석의 역량 태그와 정확히 일치하는 경험을 찾습니다. STAR 분석 생성 API는 아직 구현되지 않았습니다.
+
+개발 모드에서는 `http://localhost:5173`, `http://127.0.0.1:5173`을 CSRF 허용 출처로 설정합니다. 다른 포트 또는 운영 출처는 서버 환경변수 `DJANGO_CSRF_TRUSTED_ORIGINS`에 쉼표로 구분해 지정합니다.
 
 기존 수집본에서 잡알리오 공고 500건 이상을 검증하고 로컬 DB에 적재하려면 마이그레이션 후 아래 명령을 실행합니다.
 
@@ -43,7 +45,46 @@ npm install
 npm run dev    # http://localhost:5173
 ```
 
-개발 서버가 `/api`를 `http://127.0.0.1:8000`으로 프록시하므로 세션 쿠키와 CSRF가 그대로 동작합니다. 구성은 [Vue 프런트엔드 구성](docs/frontend/vue-structure.md)을 따릅니다. 현재 회원가입·로그인·프로필(F01), 경험 보관함 CRUD·검색·분류 필터(F02), 지원 관리·전형 타임라인(F05) 화면이 API와 연동되어 있고, 나머지 화면은 "준비 중"으로 라우트만 있습니다.
+개발 서버가 `/api`를 `http://127.0.0.1:8000`으로 프록시하므로 세션 쿠키와 CSRF가 그대로 동작합니다. 구성은 [Vue 프런트엔드 구성](docs/frontend/vue-structure.md)을 따릅니다. 현재 회원가입·로그인·프로필(F01), 경험 보관함 CRUD·검색·분류·역량 필터(F02), 지원 관리·전형 타임라인(F05) 화면이 API와 연동되어 있고, 나머지 화면은 "준비 중"으로 라우트만 있습니다.
+
+## WBS 2.1 검증 및 확인 방법
+
+2026-12-21, `feature/experience-competency-filter`에서 검증했습니다. Python 3.12.7·Django 5.2.19·Node 24.18.0·Chromium 156 환경이며, Python 3.11 실행은 이번에 검증하지 않았습니다.
+
+| 검증 | 결과 |
+|---|---|
+| 회원·프로필, 경험·역량 필터, 지원·전형 API 테스트 17개 | 통과 |
+| 빈 테스트 DB migration, Django check, migration 누락 검사 | 통과 |
+| Vue 빌드, ESLint | 통과 |
+| 실제 Chromium 사용자 흐름 1개 | 통과 |
+
+API 테스트에서 CSRF·허용 출처·소유권, 200/201/204/400/403/404/405 응답, 역량 정확 일치·한글 검색·복합 필터·페이지네이션을 확인했습니다. 브라우저에서는 가입·로그인, 프로필 저장·새로고침, 경험 필터·URL 유지·CRUD, 지원·전형 CRUD와 새로고침, 타인 데이터 차단, 로그아웃 후 접근 차단을 확인했습니다.
+
+자동 검증은 의존성 설치 후 루트에서 실행합니다. 아래 Python 명령은 가상환경을 활성화한 상태를 기준으로 합니다.
+
+```powershell
+python backend/manage.py test accounts experiences applications
+python backend/manage.py check
+python backend/manage.py makemigrations --check --dry-run
+cd frontend
+npm.cmd run build
+npx.cmd eslint .
+cd ..
+```
+
+브라우저 검증은 8000·5173 포트를 비워 두고 실행합니다. 임시 파일 DB와 Vite를 자동으로 생성·정리하며 로컬 개발 DB는 사용하지 않습니다. 동시 요청을 검증하므로 전용 DB 설정이 필요합니다.
+
+```powershell
+python -m pip install playwright
+python -m playwright install chromium
+python backend/manage.py test experiences.browser_checks --settings=config.browser_test_settings
+```
+
+직접 확인하려면 위 실행 방법으로 Django와 Vue를 켠 뒤 `http://localhost:5173/signup`에서 가입하고, `/profile`에서 프로필을 저장합니다. `/experiences`에서 경험 등록·검색·수정·삭제를, `/applications`와 지원 상세에서 지원·전형 등록·수정·삭제를 확인합니다. 로그아웃 후 개인 화면은 로그인으로 이동해야 합니다. 역량 필터에는 저장된 분석 태그가 필요합니다. 자동 브라우저 테스트는 합성 분석 데이터로 이 흐름을 검증하며 GMS를 호출하지 않습니다.
+
+남은 범위: 2.4 게시판·댓글 API와 fixture, 3.3 공고·게시판 화면, 4.1·4.2 전체 연계 검증은 아직 완료하지 않았습니다. 김민지 담당 STAR 생성·자소서 매칭 API는 미구현이며, F08은 현재 `search` 검색과 프로필 직무·기술 기반 추천만 구현되어 있습니다. 명세의 필터·status 필드, 경험 역량 추천, 이용 허용 확인 및 제출용 공고 500건 fixture의 빈 DB 검증은 별도 확인이 필요합니다.
+
+작업 브랜치는 `feature/experience-competency-filter`이며 사용자 승인에 따라 로컬 커밋합니다. Push는 전체 담당 작업 종료 후 별도 승인으로 진행하고, MR 리뷰·병합도 대기 상태입니다. 간트차트 2.1은 진행 중으로 유지합니다.
 
 ## Getting started
 

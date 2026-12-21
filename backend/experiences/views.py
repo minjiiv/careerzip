@@ -18,6 +18,18 @@ class ExperienceViewSet(viewsets.ModelViewSet):
         params = self.request.query_params
         if category := params.get("category"):
             queryset = queryset.filter(category=category)
+        if competency := params.get("competency", "").strip():
+            # SQLite JSONField does not support contains. Compare decoded tags exactly.
+            competency_matches = RawSQL(
+                """
+                SELECT analysis.experience_id
+                FROM experiences_experienceanalysis AS analysis,
+                     json_each(analysis.competency_tags) AS tag
+                WHERE tag.type = 'text' AND tag.value = %s
+                """,
+                (competency,),
+            )
+            queryset = queryset.filter(pk__in=competency_matches)
         if query := params.get("q", "").strip():
             pattern = "%" + connection.ops.prep_for_like_query(query) + "%"
             # SQLite stores JSON with escaped Unicode. Search the decoded array values.

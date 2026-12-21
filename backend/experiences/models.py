@@ -21,3 +21,16 @@ class Experience(models.Model):
                 name="experience_end_on_or_after_start",
             )
         ]
+
+
+class ExperienceAnalysis(models.Model):
+    experience = models.OneToOneField(
+        Experience, on_delete=models.CASCADE, related_name="analysis"
+    )
+    situation = models.TextField()
+    task = models.TextField()
+    action = models.TextField()
+    result = models.TextField()
+    competency_tags = models.JSONField(default=list, blank=True)
+    strengths = models.JSONField(default=list, blank=True)
+    gaps = models.JSONField(default=list, blank=True)
