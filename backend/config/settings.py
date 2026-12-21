@@ -11,6 +11,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / ".env")
 load_dotenv(BASE_DIR / ".env")
 
+GMS_API_KEY = os.getenv("GMS_API_KEY", "")
+GMS_MODEL = os.getenv("GMS_MODEL", "")
+try:
+    GMS_TIMEOUT_SECONDS = float(os.getenv("GMS_TIMEOUT_SECONDS", "25"))
+except ValueError:
+    raise ImproperlyConfigured("GMS_TIMEOUT_SECONDS must be a number between 1 and 25.") from None
+if not 1 <= GMS_TIMEOUT_SECONDS <= 25:
+    raise ImproperlyConfigured("GMS_TIMEOUT_SECONDS must be between 1 and 25.")
+
 DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or ("django-insecure-local-development" if DEBUG else "")
 if not SECRET_KEY:

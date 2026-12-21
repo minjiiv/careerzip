@@ -1,8 +1,11 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, viewsets
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .models import Application, StageRecord
-from .serializers import ApplicationSerializer, StageRecordSerializer
+from .ai import match_experiences
+from .models import Application, StageRecord, Essay
+from .serializers import ApplicationSerializer, StageRecordSerializer, EssaySerializer, EssayMatchRequestSerializer
 
 
 class ApplicationViewSet(viewsets.ModelViewSet):
@@ -41,3 +44,38 @@ class StageDetail(generics.UpdateAPIView, generics.DestroyAPIView):
         return StageRecord.objects.filter(
             application_id=self.kwargs["application_id"], application__owner=self.request.user
         )
+
+
+class OwnedApplicationMixin:
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        self.application = get_object_or_404(Application, pk=self.kwargs["application_id"], owner=request.user)
+
+
+class EssayListCreate(OwnedApplicationMixin, generics.ListCreateAPIView):
+    serializer_class = EssaySerializer
+
+    def get_queryset(self):
+        return self.application.essays.prefetch_related("experiences").order_by("id")
+
+    def perform_create(self, serializer):
+        serializer.save(application=self.application)
+
+
+class EssayDetail(OwnedApplicationMixin, generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = EssaySerializer
+    lookup_url_kwarg = "essay_id"
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return self.application.essays.prefetch_related("experiences")
+
+
+class EssayMatches(OwnedApplicationMixin, APIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, application_id):
+        serializer = EssayMatchRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        essay = get_object_or_404(Essay, application=self.application, pk=serializer.validated_data["essay_id"])
+        return Response(match_experiences(self.application, essay))

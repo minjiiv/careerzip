@@ -73,3 +73,10 @@ DATA_GO_KR_API_KEY=
 - 전형 상태/경험 분류/게시판 분류의 enum은 [ERD](../design/erd/README.md)의 제안값을 팀원과 합의.
 - 같은 회사의 경험 중복 기준: 본인 Application의 company 공백 제거·대소문자 정규화 기준으로 다른 Essay에서 사용한 경험을 검사하는 초기 방식 제안. 회사 ID 표준화는 추후 검토.
 - GMS 모델·크레딧, 실제 공고 수집 가능 건수 및 저장·공유 이용 조건은 외부 확인 담당자의 결과가 나오기 전 미확정.
+
+## minji-day2 F03·F04 구현 메모 (2026-12-21)
+
+- `applications`에 ERD의 Essay·EssayExperience 및 마이그레이션 0002를 추가했다. 기존 지원·전형 모델은 유지하고 자소서·사용 경험 연결만 추가한다. 연결은 유일 제약과 API 소유권 검사로 보호한다.
+- `experiences/ai.py`, `applications/ai.py`는 각각 저장된 본인 경험의 STAR 분석과 문항별 후보 매칭·ID 검증·같은 회사 중복 계산을 수행한다.
+- `insights/gms.py`와 `validation.py`는 모델 없는 공통 Python 모듈이다. 현재 단계에서는 설치 앱으로 등록하지 않으며, F06·F07 모델·화면을 구현한 것으로 판단하지 않는다.
+- 새 자소서 경로를 `config/urls.py`에 추가했고, 환경변수는 서버 설정과 `.env.example`에 이름·기본 제한시간만 추가했다. 키 값은 `.env`에만 두며 저장소에는 넣지 않는다. 실제 GMS 검증과 F03/F04 Vue 연동 상태는 [세 번째 단위 기록](../verification/minji-day2-ai.md)을 따른다.
