@@ -1,0 +1,179 @@
+{
+  "snapshot_file": "job_postings_partial.json",
+  "snapshot_sha256": "a584639eed2952dcf66855f08f1fc5c109976f9a2f1752ce3af580fd8493f06c",
+  "fixture_sha256": "0536bed0c41ca06076afaa1edee91910e741be353f26f162fe832aa3a97a50ce",
+  "hash_text_encoding": "UTF-8 with line endings normalized to LF",
+  "source": "alio",
+  "source_rows": 565,
+  "ignored_non_alio_rows": 626,
+  "source_id_unique": 565,
+  "fixture_count": 529,
+  "minimum": 500,
+  "conservative_grouping": "organization/title/deadline, casefolded with whitespace removed; lowest numeric provider_id retained",
+  "excluded_candidates": [
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "294624"
+    },
+    {
+      "kept_provider_id": "291989",
+      "excluded_provider_id": "294625"
+    },
+    {
+      "kept_provider_id": "291986",
+      "excluded_provider_id": "294626"
+    },
+    {
+      "kept_provider_id": "294597",
+      "excluded_provider_id": "294627"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "296546"
+    },
+    {
+      "kept_provider_id": "293321",
+      "excluded_provider_id": "296751"
+    },
+    {
+      "kept_provider_id": "295395",
+      "excluded_provider_id": "296837"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "296873"
+    },
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "297599"
+    },
+    {
+      "kept_provider_id": "291986",
+      "excluded_provider_id": "297600"
+    },
+    {
+      "kept_provider_id": "296476",
+      "excluded_provider_id": "298386"
+    },
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "298427"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "298713"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "299142"
+    },
+    {
+      "kept_provider_id": "298710",
+      "excluded_provider_id": "299406"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "299469"
+    },
+    {
+      "kept_provider_id": "291986",
+      "excluded_provider_id": "299470"
+    },
+    {
+      "kept_provider_id": "291989",
+      "excluded_provider_id": "299471"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "300403"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "300801"
+    },
+    {
+      "kept_provider_id": "299586",
+      "excluded_provider_id": "301558"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "301919"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "303058"
+    },
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "303321"
+    },
+    {
+      "kept_provider_id": "293321",
+      "excluded_provider_id": "304271"
+    },
+    {
+      "kept_provider_id": "294643",
+      "excluded_provider_id": "304455"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "304874"
+    },
+    {
+      "kept_provider_id": "294622",
+      "excluded_provider_id": "305301"
+    },
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "305304"
+    },
+    {
+      "kept_provider_id": "292472",
+      "excluded_provider_id": "306275"
+    },
+    {
+      "kept_provider_id": "305224",
+      "excluded_provider_id": "306495"
+    },
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "307251"
+    },
+    {
+      "kept_provider_id": "291989",
+      "excluded_provider_id": "307253"
+    },
+    {
+      "kept_provider_id": "307493",
+      "excluded_provider_id": "307494"
+    },
+    {
+      "kept_provider_id": "294598",
+      "excluded_provider_id": "307581"
+    },
+    {
+      "kept_provider_id": "307945",
+      "excluded_provider_id": "307946"
+    }
+  ],
+  "candidate_note": "Same-title records may be distinct positions or re-advertisements. Excluded conservatively, not proven duplicates.",
+  "fetched_at_values": [
+    "2026-12-10T17:07:05+09:00"
+  ],
+  "as_of": "2026-12-21",
+  "status_counts": {
+    "closed": 318,
+    "open": 211
+  },
+  "status_basis": "Stored opening/deadline dates in Asia/Seoul; no live closure or cancellation verification.",
+  "license": {
+    "catalog_url": "https://www.data.go.kr/data/15125273/openapi.do",
+    "policy_url": "https://www.data.go.kr/ugs/selectPortalPolicyView.do",
+    "catalog_label": "이용허락범위 제한 없음",
+    "checked_on": "2026-12-21",
+    "scope": "Normalized public API fields and derived keyword tags only; no linked attachments, images, or page bodies.",
+    "kogl_type": null
+  },
+  "generated_synthetic_rows": 0,
+  "live_source_revalidated": false
+}
