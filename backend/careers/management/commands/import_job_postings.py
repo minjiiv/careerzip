@@ -27,7 +27,7 @@ class Command(BaseCommand):
         if not isinstance(rows, list):
             raise CommandError("Expected a JSON array of normalized postings.")
 
-        fields = [field.name for field in JobPosting._meta.fields if not field.primary_key]
+        fields = [field.name for field in JobPosting._meta.fields if field.editable and not field.primary_key]
         postings = {}
         for index, row in enumerate(rows, start=1):
             if not isinstance(row, dict):

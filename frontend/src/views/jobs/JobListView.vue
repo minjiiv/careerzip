@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchJobPostings } from '@/api/jobPostings'
 import { useQuerySync } from '@/composables/useQuerySync'
@@ -29,27 +29,66 @@ const items = ref([])
 const count = ref(0)
 const loading = ref(true)
 const error = ref('')
+const lastSyncedAt = ref(null)
+const lastSyncLabel = computed(() =>
+  lastSyncedAt.value
+    ? new Intl.DateTimeFormat('ko-KR', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Asia/Seoul',
+      }).format(new Date(lastSyncedAt.value))
+    : '',
+)
 let requestId = 0
+let polling
+let asOf = null
+let refreshing = false
 
-async function load() {
-  if (route.name !== 'jobs') return
+async function load({ background = false } = {}) {
+  if (route.name !== 'jobs' || (background && (loading.value || refreshing))) return
   const current = ++requestId
-  loading.value = true
-  error.value = ''
+  if (background) refreshing = true
+  else {
+    loading.value = true
+    error.value = ''
+  }
   try {
     const { data } = await fetchJobPostings({ search: filters.q || undefined, page: filters.page })
     if (current !== requestId) return
+    const updated = asOf && (asOf !== data.as_of || lastSyncedAt.value !== data.last_synced_at)
+    asOf = data.as_of
+    lastSyncedAt.value = data.last_synced_at
     items.value = data.results
     count.value = data.count
+    error.value = ''
+    if (updated) recommend({ background: true })
   } catch (cause) {
     if (current !== requestId) return
     if (cause.response?.status === 404 && filters.page !== '1') return apply({ page: '1' })
-    error.value = parseError(cause).message
+    if (!background) error.value = parseError(cause).message
   } finally {
+    if (background) refreshing = false
     if (current === requestId) loading.value = false
   }
 }
-watch(() => route.query, load, { immediate: true })
+function refreshVisibleJobs() {
+  if (!document.hidden) load({ background: true })
+}
+
+onMounted(() => {
+  polling = window.setInterval(refreshVisibleJobs, 60_000)
+  document.addEventListener('visibilitychange', refreshVisibleJobs)
+})
+onUnmounted(() => {
+  window.clearInterval(polling)
+  document.removeEventListener('visibilitychange', refreshVisibleJobs)
+  requestId += 1
+})
+watch(
+  () => route.query,
+  () => load(),
+  { immediate: true },
+)
 watch(
   () => filters.q,
   (q) => {
@@ -79,6 +118,9 @@ watch(
       />
       <button class="btn btn-dark btn-lg text-nowrap" type="submit">검색</button>
     </form>
+    <p v-if="lastSyncLabel" class="small text-muted-cz mt-2 mb-0">
+      잡알리오 갱신 {{ lastSyncLabel }} (한국 시간)
+    </p>
     <template #art><FolderArt item="job" /></template>
   </PageBanner>
   <!-- 검색 결과를 볼 때는 결과가 먼저 보이게 추천을 뺀다. -->
@@ -95,7 +137,7 @@ watch(
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">
     <p>{{ error }}</p>
-    <button class="btn btn-outline-dark" @click="load">다시 시도</button>
+    <button class="btn btn-outline-dark" @click="load()">다시 시도</button>
   </div>
   <EmptyState
     v-else-if="!items.length && filters.q"
@@ -109,11 +151,16 @@ watch(
       <article
         v-for="job in items"
         :key="job.id"
-        :class="['job lift', `tone-${deadlineTone(job.deadline)}`]"
+        :class="[
+          'job lift',
+          `tone-${job.status === 'closed' ? 'gray' : deadlineTone(job.deadline)}`,
+        ]"
       >
         <div class="job-top">
           <span class="organization">{{ job.organization }}</span>
-          <span v-if="job.deadline" class="d-day">{{ dDay(job.deadline) }}</span>
+          <span v-if="job.deadline" class="d-day">
+            {{ job.status === 'closed' ? '마감' : dDay(job.deadline) }}
+          </span>
         </div>
         <h3 class="h5 mb-3">
           <RouterLink :to="`/jobs/${job.id}`" class="title-link stretched-link">{{
