@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchApplication } from '@/api/applications'
 import InterviewNotes from '@/components/applications/InterviewNotes.vue'
+import InterviewQuestions from '@/components/applications/InterviewQuestions.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PageBanner from '@/components/common/PageBanner.vue'
@@ -47,12 +48,14 @@ watch(
   />
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">{{ error }}</div>
-  <InterviewNotes
-    v-else-if="application"
-    :key="application.id"
-    v-model:dirty="dirty"
-    :application-id="application.id"
-  />
+  <div v-else-if="application" :key="application.id" class="row g-3">
+    <div class="col-lg-6">
+      <InterviewQuestions :application-id="application.id" />
+    </div>
+    <div class="col-lg-6">
+      <InterviewNotes v-model:dirty="dirty" :application-id="application.id" />
+    </div>
+  </div>
   <ConfirmModal
     :show="asking"
     title="저장하지 않은 내용이 있어요"

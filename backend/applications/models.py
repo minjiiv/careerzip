@@ -66,3 +66,10 @@ class InterviewNote(models.Model):
     answers = models.TextField(max_length=10000, blank=True)
     strengths = models.TextField(max_length=10000, blank=True)
     improvements = models.TextField(max_length=10000, blank=True)
+
+
+class InterviewQuestionSet(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="interview_question_sets")
+    experience_ids = models.JSONField()
+    questions = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
