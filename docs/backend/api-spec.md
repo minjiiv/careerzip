@@ -99,6 +99,8 @@
 201: `{id, title, category, body, author, created_at}`. 작성자는 서버에서 지정. 게시글·댓글의 author는 공개용 `{id,username}`으로 반환한다.
 
 ## 4. 프런트엔드 연동
+
+- `GET /dashboard/`는 로그인한 사용자 본인의 기록만 집계한다. `stage_counts`는 지원의 현재 상태별 건수이며 `totals.in_progress`는 지원 완료·서류·필기·면접 상태의 합이다. `stage_rates`의 `passed`와 `decided`는 단계별 합격 건수와 합격·불합격이 기록된 전형 수다. 역량은 해당 태그를 가진 경험 수, 경험 활용은 해당 경험을 연결한 자소서 문항 수다. 마감 목록은 한국 날짜 기준 오늘부터 7일 뒤까지이며 종료된 지원은 제외한다.
 - [Vue 구성](../frontend/vue-structure.md)의 세션 확인은 `GET /profile/`을 사용한다. 지원 상태는 `planned`, `submitted`, `document`, `written`, `interview`, `accepted`, `rejected`를 제안한다. 전형 단계·결과 값은 [ERD](../design/erd/README.md)의 DBML을 기준으로 연동한다.
 - 경험 `description` 추가, 열거형 최종값, 날짜 필수 여부, 페이지 크기, GMS 응답 모델, 공고 상태 매핑은 팀 확인이 필요하다.
 - 목록 응답 필드의 추가/변경은 프론트 담당자와 먼저 공유하고 적용.
