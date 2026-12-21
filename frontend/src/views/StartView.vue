@@ -29,7 +29,7 @@ const GUIDES = [
       </p>
 
       <RouterLink :to="auth.isLoggedIn ? '/' : '/login'" class="btn btn-dark start-button">
-        취업 준비 시작하기 <AppIcon name="chevron" />
+        <span aria-hidden="true">🌱</span> 나의 커리어 키우기
       </RouterLink>
       <p v-if="auth.isLoggedIn" class="text-muted-cz mt-3 mb-0">
         {{ auth.user.username }} 님, 다시 만나 반가워요.
