@@ -4,6 +4,8 @@
 
 ## Career.zip 기획·설계 산출물
 
+최신 필수 QA 결과는 [WBS 4.2 잡알리오·AI 오류 검증](docs/verification/minji-wbs42.md)에서 확인할 수 있습니다.
+
 최근 김민지 작업: [F08 API 보완·검증 및 실행 안내](docs/verification/minji-day2-f08.md)(`d3e9496`) · [잡알리오 fixture 529건·빈 DB 검증](docs/verification/minji-day2-fixtures.md)(`34f37f6`) · [STAR·자소서 API 및 실제 GMS 검증](docs/verification/minji-day2-ai.md)(세 번째 단위, 사용자 승인으로 로컬 커밋). 모두 `minji-day2`의 로컬 작업이며 Push·MR 리뷰·병합은 미완료입니다. 아래 권현주 작업 기록은 당시의 검증 이력이며, 김민지 후속 구현 상태는 연결된 최신 문서를 기준으로 확인합니다.
 
 | WBS | 산출물 |
