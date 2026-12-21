@@ -57,3 +57,12 @@ class EssayExperience(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=("essay", "experience"), name="unique_essay_experience")]
+
+
+class InterviewNote(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="interview_notes")
+    interview_date = models.DateField()
+    actual_questions = models.TextField(max_length=10000)
+    answers = models.TextField(max_length=10000, blank=True)
+    strengths = models.TextField(max_length=10000, blank=True)
+    improvements = models.TextField(max_length=10000, blank=True)

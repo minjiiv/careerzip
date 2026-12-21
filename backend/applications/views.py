@@ -5,7 +5,10 @@ from rest_framework.views import APIView
 
 from .ai import match_experiences
 from .models import Application, StageRecord, Essay
-from .serializers import ApplicationSerializer, StageRecordSerializer, EssaySerializer, EssayMatchRequestSerializer
+from .serializers import (
+    ApplicationSerializer, StageRecordSerializer, EssaySerializer, EssayMatchRequestSerializer,
+    InterviewNoteSerializer,
+)
 
 
 class ApplicationViewSet(viewsets.ModelViewSet):
@@ -79,3 +82,22 @@ class EssayMatches(OwnedApplicationMixin, APIView):
         serializer.is_valid(raise_exception=True)
         essay = get_object_or_404(Essay, application=self.application, pk=serializer.validated_data["essay_id"])
         return Response(match_experiences(self.application, essay))
+
+
+class InterviewNoteListCreate(OwnedApplicationMixin, generics.ListCreateAPIView):
+    serializer_class = InterviewNoteSerializer
+
+    def get_queryset(self):
+        return self.application.interview_notes.order_by("-interview_date", "-pk")
+
+    def perform_create(self, serializer):
+        serializer.save(application=self.application)
+
+
+class InterviewNoteDetail(OwnedApplicationMixin, generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = InterviewNoteSerializer
+    lookup_url_kwarg = "note_id"
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return self.application.interview_notes.all()

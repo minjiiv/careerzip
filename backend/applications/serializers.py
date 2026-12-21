@@ -4,7 +4,7 @@ from rest_framework import serializers
 from careers.models import JobPosting
 from experiences.models import Experience
 
-from .models import Application, StageRecord, Essay
+from .models import Application, StageRecord, Essay, InterviewNote
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
@@ -56,3 +56,9 @@ class EssaySerializer(serializers.ModelSerializer):
 
 class EssayMatchRequestSerializer(serializers.Serializer):
     essay_id = serializers.IntegerField(min_value=1)
+
+
+class InterviewNoteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InterviewNote
+        fields = ("id", "interview_date", "actual_questions", "answers", "strengths", "improvements")
