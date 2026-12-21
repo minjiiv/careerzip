@@ -21,6 +21,15 @@ AUTH_USER_MODEL = "accounts.User"
 CSRF_FAILURE_VIEW = "config.api.csrf_failure"
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+# Vite preserves the browser Origin while proxying /api to port 8000.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173" if DEBUG else "",
+    ).split(",")
+    if origin.strip()
+]
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -44,6 +53,7 @@ INSTALLED_APPS = [
     'experiences',
     'applications',
     'careers',
+    'community',
 ]
 
 MIDDLEWARE = [

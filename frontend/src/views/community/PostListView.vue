@@ -1,7 +1,108 @@
 <script setup>
-import ComingSoon from '@/components/common/ComingSoon.vue'
+import { ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { fetchPosts } from '@/api/posts'
+import { useQuerySync } from '@/composables/useQuerySync'
+import { useAuthStore } from '@/stores/auth'
+import { parseError } from '@/utils/errors'
+import { formatDateTime } from '@/utils/date'
+import { postCategoryLabel } from '@/utils/community'
+import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+
+const route = useRoute()
+const auth = useAuthStore()
+const { state: filters, apply } = useQuerySync({ q: '', page: '1' })
+const searchText = ref(filters.q)
+const items = ref([])
+const count = ref(0)
+const loading = ref(true)
+const error = ref('')
+let requestId = 0
+
+async function load() {
+  if (route.name !== 'posts') return
+  const current = ++requestId
+  loading.value = true
+  error.value = ''
+  try {
+    const { data } = await fetchPosts({ q: filters.q || undefined, page: filters.page })
+    if (current !== requestId) return
+    items.value = data.results
+    count.value = data.count
+  } catch (cause) {
+    if (current !== requestId) return
+    if (cause.response?.status === 404 && filters.page !== '1') return apply({ page: '1' })
+    error.value = parseError(cause).message
+  } finally {
+    if (current === requestId) loading.value = false
+  }
+}
+watch(() => route.query, load, { immediate: true })
+watch(
+  () => filters.q,
+  (q) => {
+    searchText.value = q
+  },
+)
 </script>
 
 <template>
-  <ComingSoon title="커뮤니티" note="F09 화면은 3.3 작업에서 연결해요." />
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="page-title">
+      커뮤니티<small>{{ count }}건</small>
+    </h1>
+    <RouterLink v-if="auth.isLoggedIn" to="/community/new" class="btn btn-dark">글쓰기</RouterLink>
+    <RouterLink
+      v-else
+      :to="{ name: 'login', query: { redirect: '/community/new' } }"
+      class="btn btn-dark"
+      >로그인 후 글쓰기</RouterLink
+    >
+  </div>
+  <form
+    class="d-flex gap-2 mb-4"
+    role="search"
+    @submit.prevent="apply({ q: searchText.trim(), page: '1' })"
+  >
+    <input
+      v-model="searchText"
+      type="search"
+      class="form-control"
+      aria-label="게시글 검색"
+      placeholder="제목·본문 검색"
+    />
+    <button type="submit" class="btn btn-outline-dark text-nowrap">검색</button>
+  </form>
+  <LoadingSkeleton v-if="loading" />
+  <div v-else-if="error" class="panel" role="alert">
+    <p>{{ error }}</p>
+    <button class="btn btn-outline-dark" @click="load">다시 시도</button>
+  </div>
+  <EmptyState
+    v-else-if="!items.length && filters.q"
+    message="조건에 맞는 게시글이 없어요."
+    action-label="검색 초기화"
+    @action="apply({ q: '', page: '1' })"
+  />
+  <EmptyState v-else-if="!items.length" message="아직 게시글이 없어요. 첫 이야기를 나눠 보세요." />
+  <template v-else>
+    <ul class="list-unstyled panel">
+      <li v-for="post in items" :key="post.id" class="post-item py-3 border-bottom">
+        <span class="chip">{{ postCategoryLabel(post.category) }}</span>
+        <h2 class="h5 mt-2">
+          <RouterLink :to="`/community/${post.id}`">{{ post.title }}</RouterLink>
+        </h2>
+        <p class="small text-muted-cz mb-0">
+          {{ post.author.username }} · {{ formatDateTime(post.created_at) }}
+        </p>
+      </li>
+    </ul>
+    <PaginationBar
+      :page="Number(filters.page)"
+      :count="count"
+      @change="(page) => apply({ page: String(page) })"
+    />
+  </template>
 </template>

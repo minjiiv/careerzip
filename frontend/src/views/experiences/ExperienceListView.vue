@@ -14,12 +14,13 @@ import PaginationBar from '@/components/common/PaginationBar.vue'
 
 const route = useRoute()
 const toast = useToastStore()
-const { state: filters, apply } = useQuerySync({ q: '', category: '', page: '1' })
+const { state: filters, apply } = useQuerySync({ q: '', category: '', competency: '', page: '1' })
 
 const items = ref([])
 const count = ref(0)
 const loading = ref(true)
 const searchText = ref(filters.q)
+const competencyText = ref(filters.competency)
 
 const showForm = ref(false)
 const formKey = ref(0)
@@ -32,6 +33,7 @@ async function load() {
     const params = { page: filters.page }
     if (filters.q) params.q = filters.q
     if (filters.category) params.category = filters.category
+    if (filters.competency) params.competency = filters.competency
     const { data } = await fetchExperiences(params)
     items.value = data.results
     count.value = data.count
@@ -49,9 +51,13 @@ watch(
   () => filters.q,
   (q) => (searchText.value = q),
 )
+watch(
+  () => filters.competency,
+  (competency) => (competencyText.value = competency),
+)
 
 function onSearch() {
-  apply({ q: searchText.value.trim(), page: '1' })
+  apply({ q: searchText.value.trim(), competency: competencyText.value.trim(), page: '1' })
 }
 
 function openForm() {
@@ -67,8 +73,8 @@ async function onCreate(payload) {
     await createExperience(payload)
     toast.success('경험을 등록했어요.')
     showForm.value = false
-    if (filters.page === '1' && !filters.q && !filters.category) await load()
-    else apply({ q: '', category: '', page: '1' })
+    if (filters.page === '1' && !filters.q && !filters.category && !filters.competency) await load()
+    else apply({ q: '', category: '', competency: '', page: '1' })
   } catch (error) {
     const parsed = parseError(error)
     formErrors.value = parsed.fields
@@ -88,7 +94,7 @@ async function onCreate(payload) {
   </div>
 
   <div class="row g-2 mb-4">
-    <form class="col-md-9" role="search" @submit.prevent="onSearch">
+    <form class="col-md-9 d-flex gap-2 flex-wrap" role="search" @submit.prevent="onSearch">
       <input
         v-model="searchText"
         type="search"
@@ -96,6 +102,15 @@ async function onCreate(payload) {
         placeholder="제목·소속·역할·성과·키워드 검색 후 Enter"
         aria-label="경험 검색"
       />
+      <input
+        v-model="competencyText"
+        type="search"
+        class="form-control"
+        placeholder="분석된 역량 이름 (예: 협업)"
+        aria-label="역량 필터"
+      />
+      <button type="submit" class="btn btn-outline-dark">검색·필터 적용</button>
+      <span class="text-muted-cz small">역량 필터는 저장된 STAR 분석의 역량과 정확히 일치하는 경험을 찾아요.</span>
     </form>
     <div class="col-md-3">
       <select
@@ -114,10 +129,10 @@ async function onCreate(payload) {
 
   <LoadingSkeleton v-if="loading" />
   <EmptyState
-    v-else-if="!items.length && (filters.q || filters.category)"
+    v-else-if="!items.length && (filters.q || filters.category || filters.competency)"
     message="조건에 맞는 경험이 없어요."
     action-label="필터 초기화"
-    @action="apply({ q: '', category: '', page: '1' })"
+    @action="apply({ q: '', category: '', competency: '', page: '1' })"
   />
   <EmptyState
     v-else-if="!items.length"

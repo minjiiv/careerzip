@@ -32,11 +32,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout() {
-    try {
-      await authApi.logout()
-    } finally {
-      user.value = null
-    }
+    await authApi.logout()
+    user.value = null
   }
 
   function setUser(data) {
