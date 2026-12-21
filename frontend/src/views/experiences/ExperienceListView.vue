@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { createExperience, fetchExperiences } from '@/api/experiences'
 import { useQuerySync } from '@/composables/useQuerySync'
 import { useToastStore } from '@/stores/toast'
@@ -13,6 +13,7 @@ import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 
 const route = useRoute()
+const router = useRouter()
 const toast = useToastStore()
 const { state: filters, apply } = useQuerySync({ q: '', category: '', competency: '', page: '1' })
 
@@ -66,6 +67,12 @@ function openForm() {
   showForm.value = true
 }
 
+// 홈의 "+ 경험 등록"으로 들어오면 등록 창을 바로 연다.
+if (route.query.new) {
+  openForm()
+  router.replace({ name: 'experiences' })
+}
+
 async function onCreate(payload) {
   formBusy.value = true
   formErrors.value = {}
@@ -94,7 +101,7 @@ async function onCreate(payload) {
   </div>
 
   <div class="row g-2 mb-4">
-    <form class="col-md-9 d-flex gap-2 flex-wrap" role="search" @submit.prevent="onSearch">
+    <form class="filters col-md-9 d-flex gap-2 flex-wrap" role="search" @submit.prevent="onSearch">
       <input
         v-model="searchText"
         type="search"
@@ -168,22 +175,11 @@ async function onCreate(payload) {
 </template>
 
 <style scoped>
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.25);
-  z-index: 1040;
+.filters .form-control {
+  flex: 1 1 14rem;
+  width: auto;
 }
-.drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(520px, 100%);
-  background: #fff;
-  padding: 1.5rem;
-  overflow-y: auto;
-  z-index: 1050;
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.1);
+.filters span {
+  flex-basis: 100%;
 }
 </style>

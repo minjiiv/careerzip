@@ -4,6 +4,13 @@ import HomeView from '@/views/HomeView.vue'
 
 const routes = [
   { path: '/', name: 'home', component: HomeView },
+  // bare: 상단 메뉴 없이 전체 화면으로 보여준다.
+  {
+    path: '/start',
+    name: 'start',
+    component: () => import('@/views/StartView.vue'),
+    meta: { bare: true },
+  },
   {
     path: '/login',
     name: 'login',
@@ -50,6 +57,12 @@ const routes = [
     path: '/applications/:id/essays',
     name: 'essays',
     component: () => import('@/views/applications/EssayView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/essays',
+    name: 'essay-home',
+    component: () => import('@/views/applications/EssayHomeView.vue'),
     meta: { requiresAuth: true },
   },
   {
@@ -112,7 +125,10 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach(async (to) => {
+// 이 탭에서 시작 화면을 이미 지났는지. 새로고침해도 유지되고 새 탭에서는 다시 시작한다.
+const STARTED_KEY = 'cz-started'
+
+router.beforeEach(async (to, from) => {
   const auth = useAuthStore()
   if (!auth.checked) await auth.fetchMe() // 새로고침 시 1회만 세션 확인
 
@@ -122,6 +138,15 @@ router.beforeEach(async (to) => {
   if (to.meta.guestOnly && auth.isLoggedIn) {
     return { name: 'home' }
   }
+  // 홈은 회원 전용이고, 사이트에 처음 들어오면 시작 화면을 먼저 보여준다.
+  if (to.name === 'home') {
+    const started = from.name === 'start' || sessionStorage.getItem(STARTED_KEY)
+    if (!auth.isLoggedIn || !started) return { name: 'start' }
+  }
+})
+
+router.afterEach((to) => {
+  if (to.name !== 'start') sessionStorage.setItem(STARTED_KEY, '1')
 })
 
 export default router
