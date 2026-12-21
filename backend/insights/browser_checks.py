@@ -1,4 +1,4 @@
-"""Real browser session + Django APIs; GMS HTTP is mocked, F03/F04 UI is pending."""
+"""Real browser session + Django APIs and F03/F04 screens; GMS HTTP is mocked."""
 import json
 from unittest.mock import Mock, patch
 
@@ -71,8 +71,8 @@ class AIAPIThroughBrowserTests(JobsCommunityUITests):
             self.assertEqual(saved["experience_ids"], [experience_id])
             page.goto(self.base + f"/experiences/{experience_id}")
             expect(page.get_by_role("heading", name="AI API 브라우저 경험", exact=True)).to_be_visible()
-            expect(page.get_by_text("STAR 분석(F03)은 GMS 연동 후 연결돼요.", exact=False)).to_be_visible()
+            expect(page.get_by_text("사용자가 확인한 결과", exact=True)).to_be_visible()
             page.goto(self.base + f"/applications/{application_id}/essays")
             expect(page.get_by_role("heading", name="자기소개서", exact=True)).to_be_visible()
-            expect(page.get_by_text("F04 경험 매칭은", exact=False)).to_be_visible()
+            expect(page.get_by_label("초안")).to_have_value("보존할 초안")
             self.assertEqual(errors, [])
