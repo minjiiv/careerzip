@@ -20,6 +20,7 @@ const menus = [
   { to: '/jobs', label: '채용공고' },
   { to: '/applications', label: '지원 관리' },
   { to: '/essays', label: '자소서' },
+  { to: '/goals', label: '목표' },
   { to: '/community', label: '커뮤니티' },
   { to: '/dashboard', label: '대시보드' },
 ]
