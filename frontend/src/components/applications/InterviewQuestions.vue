@@ -97,7 +97,8 @@ async function generate() {
   <section class="panel" aria-labelledby="interview-questions-title">
     <h2 id="interview-questions-title" class="h5 fw-bold">AI 예상 면접 질문</h2>
     <p class="small text-muted-cz mb-3">
-      지원 직무와 선택한 경험으로 질문을 만들어요. 선택한 경험의 요약을 AI에 보냅니다.
+      지원 직무와 선택한 경험으로 질문을 만들어요. 경험의 제목, 역할, 설명과 성과 일부를 AI에
+      보내요.
     </p>
 
     <form class="d-flex gap-2 mb-3" role="search" @submit.prevent="submitSearch">
