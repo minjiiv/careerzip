@@ -27,12 +27,12 @@
 | 필수 | GET | `/job-postings/{id}/` | 공고 상세 | 없음 → {id,title,organization,job_category,region,career,open_date,deadline,status,source_url} | 공개 |
 | 필수 | GET | `/job-posting-recommendations/` | 맞춤형 공고 추천 | 없음 → {results:[{id,title,score,matched_keywords}],needs_profile} | 세션 |
 | 권장 | GET | `/dashboard/` | 통계와 임박 마감 | 없음 → {totals,stage_rates,stage_counts,role_counts,skills,experience_usage,upcoming} | 본인 |
-| 심화 | GET / POST | `/strategy-reports/` | 리포트 이력·생성 | POST 기존 집계 사용 → {id,metrics,advice,created_at} | 본인 |
+| 심화 | GET / POST | `/strategy-reports/` | 리포트 이력·생성 | POST {} → {id,metrics,advice:[{title,action,evidence}],created_at}. 지원 1건 이상 필요 | 본인 |
 | 필수 | GET / POST | `/posts/` | 게시글 목록·작성 | GET ?q= / POST {title,category,body} → 게시글 | GET 공개 / POST 세션 |
 | 필수 | GET / PATCH / DELETE | `/posts/{id}/` | 게시글 상세·수정·삭제 | PATCH {title,category,body} → 게시글, DELETE 204 | GET 공개 / 작성자 / 작성자·관리자 |
 | 필수 | GET / POST | `/posts/{id}/comments/` | 댓글 조회·작성 | POST {body} → {id,author,body,created_at} | GET 공개 / POST 세션 |
 | 필수 | PATCH / DELETE | `/posts/{id}/comments/{comment_id}/` | 댓글 수정·삭제 | PATCH {body} → 댓글, DELETE 204 | 작성자 / 작성자·관리자 |
-| 심화 | GET / POST | `/applications/{id}/interview-question-sets/` | 예상 면접 질문 조회·생성 | POST {experience_ids} → {id,questions:[{question,follow_up,intent}]} | 본인 |
+| 심화 | GET / POST | `/applications/{id}/interview-question-sets/` | 예상 면접 질문 조회·생성 | POST {experience_ids}로 본인 경험 1~5건 선택 → {id,experience_ids,questions:[{question,follow_up,intent}],created_at}. 질문 3개 | 본인 |
 | 심화 | GET / POST | `/applications/{id}/interview-notes/` | 복기 노트 조회·작성 | POST {interview_date,actual_questions,answers,strengths,improvements} → 노트 | 본인 |
 | 심화 | GET / PATCH / DELETE | `/applications/{id}/interview-notes/{note_id}/` | 노트 상세·수정·삭제 | PATCH 변경 필드 → 노트, DELETE 204 | 본인 |
 

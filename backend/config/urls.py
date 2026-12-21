@@ -3,11 +3,14 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from accounts import views as accounts
-from applications.views import ApplicationViewSet, StageDetail, StageListCreate, EssayListCreate, EssayDetail, EssayMatches
+from applications.views import (
+    ApplicationViewSet, StageDetail, StageListCreate, EssayListCreate, EssayDetail, EssayMatches,
+    InterviewNoteDetail, InterviewNoteListCreate, InterviewQuestionSetListCreate,
+)
 from careers.views import JobPostingViewSet, recommendations
 from community.views import CommentDetail, CommentListCreate, PostViewSet
 from experiences.views import ExperienceViewSet
-from insights.views import dashboard
+from insights.views import StrategyReportListCreate, dashboard
 
 router = SimpleRouter()
 router.register("experiences", ExperienceViewSet, basename="experience")
@@ -22,6 +25,7 @@ api_patterns = [
     path("auth/logout/", accounts.sign_out),
     path("profile/", accounts.profile),
     path("dashboard/", dashboard),
+    path("strategy-reports/", StrategyReportListCreate.as_view()),
     path("job-posting-recommendations/", recommendations),
     path("posts/<int:post_id>/comments/", CommentListCreate.as_view()),
     path("posts/<int:post_id>/comments/<int:comment_id>/", CommentDetail.as_view()),
@@ -30,6 +34,9 @@ api_patterns = [
     path("applications/<int:application_id>/essays/", EssayListCreate.as_view()),
     path("applications/<int:application_id>/essays/<int:essay_id>/", EssayDetail.as_view()),
     path("applications/<int:application_id>/essay-matches/", EssayMatches.as_view()),
+    path("applications/<int:application_id>/interview-notes/", InterviewNoteListCreate.as_view()),
+    path("applications/<int:application_id>/interview-notes/<int:note_id>/", InterviewNoteDetail.as_view()),
+    path("applications/<int:application_id>/interview-question-sets/", InterviewQuestionSetListCreate.as_view()),
     path("", include(router.urls)),
 ]
 

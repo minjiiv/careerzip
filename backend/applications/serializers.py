@@ -4,7 +4,7 @@ from rest_framework import serializers
 from careers.models import JobPosting
 from experiences.models import Experience
 
-from .models import Application, StageRecord, Essay
+from .models import Application, StageRecord, Essay, InterviewNote, InterviewQuestionSet
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
@@ -56,3 +56,29 @@ class EssaySerializer(serializers.ModelSerializer):
 
 class EssayMatchRequestSerializer(serializers.Serializer):
     essay_id = serializers.IntegerField(min_value=1)
+
+
+class InterviewNoteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InterviewNote
+        fields = ("id", "interview_date", "actual_questions", "answers", "strengths", "improvements")
+
+
+class InterviewQuestionsRequestSerializer(serializers.Serializer):
+    experience_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), min_length=1, max_length=5)
+
+    def validate_experience_ids(self, ids):
+        if len(set(ids)) != len(ids):
+            raise serializers.ValidationError("같은 경험을 중복 선택할 수 없습니다.")
+        owner = self.context["request"].user
+        experiences = Experience.objects.filter(owner=owner).in_bulk(ids)
+        if len(experiences) != len(ids):
+            raise serializers.ValidationError("본인의 경험만 선택할 수 있습니다.")
+        return [experiences[identifier] for identifier in ids]
+
+
+class InterviewQuestionSetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InterviewQuestionSet
+        fields = ("id", "experience_ids", "questions", "created_at")
+        read_only_fields = fields

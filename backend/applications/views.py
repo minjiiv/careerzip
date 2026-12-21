@@ -1,11 +1,15 @@
+from django.db import transaction
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, viewsets
+from rest_framework import generics, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .ai import match_experiences
+from .ai import generate_interview_questions, match_experiences
 from .models import Application, StageRecord, Essay
-from .serializers import ApplicationSerializer, StageRecordSerializer, EssaySerializer, EssayMatchRequestSerializer
+from .serializers import (
+    ApplicationSerializer, StageRecordSerializer, EssaySerializer, EssayMatchRequestSerializer,
+    InterviewNoteSerializer, InterviewQuestionSetSerializer, InterviewQuestionsRequestSerializer,
+)
 
 
 class ApplicationViewSet(viewsets.ModelViewSet):
@@ -79,3 +83,43 @@ class EssayMatches(OwnedApplicationMixin, APIView):
         serializer.is_valid(raise_exception=True)
         essay = get_object_or_404(Essay, application=self.application, pk=serializer.validated_data["essay_id"])
         return Response(match_experiences(self.application, essay))
+
+
+class InterviewNoteListCreate(OwnedApplicationMixin, generics.ListCreateAPIView):
+    serializer_class = InterviewNoteSerializer
+
+    def get_queryset(self):
+        return self.application.interview_notes.order_by("-interview_date", "-pk")
+
+    def perform_create(self, serializer):
+        serializer.save(application=self.application)
+
+
+class InterviewNoteDetail(OwnedApplicationMixin, generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = InterviewNoteSerializer
+    lookup_url_kwarg = "note_id"
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return self.application.interview_notes.all()
+
+
+class InterviewQuestionSetListCreate(OwnedApplicationMixin, generics.ListCreateAPIView):
+    serializer_class = InterviewQuestionSetSerializer
+
+    def get_queryset(self):
+        return self.application.interview_question_sets.order_by("-created_at", "-pk")
+
+    def create(self, request, *args, **kwargs):
+        serializer = InterviewQuestionsRequestSerializer(data=request.data, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        experiences = serializer.validated_data["experience_ids"]
+        questions = generate_interview_questions(self.application, experiences)
+        with transaction.atomic():
+            current = get_object_or_404(
+                Application.objects.select_for_update(), pk=self.application.pk, owner=request.user,
+            )
+            result = current.interview_question_sets.create(
+                questions=questions, experience_ids=[item.pk for item in experiences],
+            )
+        return Response(self.get_serializer(result).data, status=status.HTTP_201_CREATED)

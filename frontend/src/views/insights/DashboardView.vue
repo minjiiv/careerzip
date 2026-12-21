@@ -82,9 +82,12 @@ const groups = computed(() => {
 
 <template>
   <PageBanner title="취업 활동 대시보드" tone="green">
-    <RouterLink class="btn btn-outline-dark" :to="{ name: 'applications' }">
-      지원 관리 열기
-    </RouterLink>
+    <div class="d-flex flex-wrap gap-2">
+      <RouterLink class="btn btn-outline-dark" :to="{ name: 'applications' }">
+        지원 관리 열기
+      </RouterLink>
+      <RouterLink class="btn btn-dark" :to="{ name: 'reports' }">AI 전략 리포트</RouterLink>
+    </div>
   </PageBanner>
 
   <LoadingSkeleton v-if="loading" />
