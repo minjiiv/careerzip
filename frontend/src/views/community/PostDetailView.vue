@@ -15,7 +15,9 @@ import { useQuerySync } from '@/composables/useQuerySync'
 import { canEdit, canDelete, postCategoryLabel, postCategoryTone } from '@/utils/community'
 import { formatDateTime } from '@/utils/date'
 import { parseError } from '@/utils/errors'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 import CommentList from '@/components/community/CommentList.vue'
@@ -136,37 +138,46 @@ async function removeComment() {
 </script>
 
 <template>
-  <RouterLink to="/community" class="back-link narrow d-block">← 커뮤니티</RouterLink>
-  <LoadingSkeleton v-if="loading" class="mt-3" />
-  <div v-else-if="error" class="panel mt-3" role="alert">
-    <p>{{ error }}</p>
-    <button class="btn btn-outline-dark" @click="load">다시 시도</button>
-  </div>
+  <LoadingSkeleton v-if="loading" />
+  <template v-else-if="error">
+    <RouterLink to="/community" class="back-link">← 커뮤니티</RouterLink>
+    <div class="panel mt-3" role="alert">
+      <p>{{ error }}</p>
+      <button class="btn btn-outline-dark" @click="load">다시 시도</button>
+    </div>
+  </template>
   <template v-else-if="post">
-    <article class="panel narrow mt-3 mb-4">
-      <span :class="['tone-badge', `tone-${postCategoryTone(post.category)}`]">{{
-        postCategoryLabel(post.category)
-      }}</span>
-      <h1 class="page-title mt-2">{{ post.title }}</h1>
-      <p class="small text-muted-cz border-bottom pb-3">
-        {{ post.author.username }} · {{ formatDateTime(post.created_at) }}
-      </p>
-      <p class="post-body">{{ post.body }}</p>
-      <div class="d-flex gap-2">
-        <RouterLink
-          v-if="canEdit(post, auth.user)"
-          :to="`/community/${post.id}/edit`"
-          class="btn btn-outline-dark btn-sm"
-          >게시글 수정</RouterLink
-        >
-        <button
-          v-if="canDelete(post, auth.user)"
-          class="btn btn-outline-danger btn-sm"
-          :disabled="busy"
-          @click="confirmPost = true"
-        >
-          게시글 삭제
-        </button>
+    <article class="mb-4">
+      <PageBanner
+        :title="post.title"
+        :description="`${post.author.username} · ${formatDateTime(post.created_at)}`"
+        :tone="postCategoryTone(post.category)"
+        back-to="/community"
+        back-label="커뮤니티"
+      >
+        <template #eyebrow>
+          <span class="tone-badge bg-white">{{ postCategoryLabel(post.category) }}</span>
+        </template>
+        <template #art><FolderArt item="chat" /></template>
+      </PageBanner>
+      <div class="panel narrow">
+        <p class="post-body">{{ post.body }}</p>
+        <div class="d-flex gap-2">
+          <RouterLink
+            v-if="canEdit(post, auth.user)"
+            :to="`/community/${post.id}/edit`"
+            class="btn btn-outline-dark btn-sm"
+            >게시글 수정</RouterLink
+          >
+          <button
+            v-if="canDelete(post, auth.user)"
+            class="btn btn-outline-danger btn-sm"
+            :disabled="busy"
+            @click="confirmPost = true"
+          >
+            게시글 삭제
+          </button>
+        </div>
       </div>
     </article>
     <section class="panel narrow" aria-label="댓글">

@@ -1,13 +1,15 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { canEdit } from '@/utils/community'
 import { parseError } from '@/utils/errors'
 import PostForm from '@/components/community/PostForm.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -78,8 +80,14 @@ async function save(payload) {
 </script>
 
 <template>
-  <RouterLink to="/community" class="back-link narrow d-block">← 커뮤니티</RouterLink>
-  <h1 class="page-title narrow my-3">{{ editing ? '게시글 수정' : '글쓰기' }}</h1>
+  <PageBanner
+    :title="editing ? '게시글 수정' : '글쓰기'"
+    back-to="/community"
+    back-label="커뮤니티"
+    tone="blue"
+  >
+    <template #art><FolderArt item="chat" /></template>
+  </PageBanner>
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">
     <p>{{ error }}</p>

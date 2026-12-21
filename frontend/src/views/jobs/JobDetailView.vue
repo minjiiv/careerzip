@@ -10,6 +10,7 @@ import { dDay, deadlineTone, formatDate } from '@/utils/date'
 import { httpUrl } from '@/utils/urls'
 import ApplicationForm from '@/components/applications/ApplicationForm.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,6 +23,13 @@ const adding = ref(false)
 const busy = ref(false)
 const errors = ref({})
 const sourceUrl = computed(() => httpUrl(job.value?.source_url))
+const facts = computed(() => [
+  { label: '직종', value: job.value.job_category },
+  { label: '근무 지역', value: job.value.region },
+  { label: '경력', value: job.value.career },
+  { label: '접수 시작', value: formatDate(job.value.open_date) },
+  { label: '마감', value: formatDate(job.value.deadline) },
+])
 let requestId = 0
 
 async function load() {
@@ -60,55 +68,54 @@ async function addApplication(payload) {
 </script>
 
 <template>
-  <RouterLink to="/jobs" class="back-link narrow d-block">← 채용공고</RouterLink>
-  <LoadingSkeleton v-if="loading" class="mt-3" />
-  <div v-else-if="error" class="panel mt-3" role="alert">
-    <p>{{ error }}</p>
-    <button class="btn btn-outline-dark" @click="load">다시 시도</button>
-  </div>
-  <article v-else-if="job" class="panel narrow mt-3">
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-      <span class="text-muted-cz">{{ job.organization }}</span>
-      <span v-if="job.deadline" :class="['tone-badge', `tone-${deadlineTone(job.deadline)}`]">{{
-        dDay(job.deadline)
-      }}</span>
+  <LoadingSkeleton v-if="loading" />
+  <template v-else-if="error">
+    <RouterLink to="/jobs" class="back-link">← 채용공고</RouterLink>
+    <div class="panel mt-3" role="alert">
+      <p>{{ error }}</p>
+      <button class="btn btn-outline-dark" @click="load">다시 시도</button>
     </div>
-    <h1 class="page-title mb-3">{{ job.title }}</h1>
-    <dl class="info-list mb-4">
-      <dt>직종</dt>
-      <dd>{{ job.job_category || '미기재' }}</dd>
-      <dt>근무 지역</dt>
-      <dd>{{ job.region || '미기재' }}</dd>
-      <dt>경력</dt>
-      <dd>{{ job.career || '미기재' }}</dd>
-      <dt>접수 시작</dt>
-      <dd>{{ formatDate(job.open_date) || '미기재' }}</dd>
-      <dt>마감</dt>
-      <dd>
-        {{ formatDate(job.deadline) || '미기재' }}
-      </dd>
-    </dl>
-    <div class="d-flex gap-2 flex-wrap mb-3">
-      <a
-        v-if="sourceUrl"
-        :href="sourceUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn btn-outline-dark"
-        >공고 원문 보기 ↗</a
+  </template>
+  <article v-else-if="job">
+    <PageBanner
+      :title="job.title"
+      :tone="deadlineTone(job.deadline)"
+      back-to="/jobs"
+      back-label="채용공고"
+    >
+      <template #eyebrow
+        ><strong>{{ job.organization }}</strong></template
       >
-      <button v-if="auth.isLoggedIn && !adding" class="btn btn-dark" @click="adding = true">
-        지원 관리에 추가
-      </button>
-      <RouterLink
-        v-else-if="!auth.isLoggedIn"
-        :to="{ name: 'login', query: { redirect: route.fullPath } }"
-        class="btn btn-dark"
-        >로그인 후 지원 관리에 추가</RouterLink
-      >
-    </div>
-    <template v-if="adding && auth.isLoggedIn">
-      <h2 class="h5 fw-bold border-top pt-4 mt-4 mb-3">지원 정보 확인</h2>
+      <template v-if="job.deadline" #art>
+        <span class="big-day">{{ dDay(job.deadline) }}</span>
+      </template>
+      <div class="d-flex gap-2 flex-wrap">
+        <a
+          v-if="sourceUrl"
+          :href="sourceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-outline-dark btn-lg"
+          >공고 원문 보기 ↗</a
+        >
+        <button
+          v-if="auth.isLoggedIn && !adding"
+          class="btn btn-dark btn-lg"
+          @click="adding = true"
+        >
+          지원 관리에 추가
+        </button>
+        <RouterLink
+          v-else-if="!auth.isLoggedIn"
+          :to="{ name: 'login', query: { redirect: route.fullPath } }"
+          class="btn btn-dark btn-lg"
+          >로그인 후 지원 관리에 추가</RouterLink
+        >
+      </div>
+    </PageBanner>
+
+    <section v-if="adding && auth.isLoggedIn" class="panel narrow mb-4">
+      <h2 class="h5 fw-bold mb-3">지원 정보 확인</h2>
       <ApplicationForm
         :initial="{
           company: job.organization,
@@ -121,6 +128,33 @@ async function addApplication(payload) {
         @submit="addApplication"
         @cancel="adding = false"
       />
-    </template>
+    </section>
+
+    <dl class="tiles">
+      <div v-for="fact in facts" :key="fact.label" class="panel">
+        <dt>{{ fact.label }}</dt>
+        <dd>{{ fact.value || '미기재' }}</dd>
+      </div>
+    </dl>
   </article>
 </template>
+
+<style scoped>
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.tiles dt {
+  color: var(--cz-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.tiles dd {
+  margin: 0.35rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+</style>

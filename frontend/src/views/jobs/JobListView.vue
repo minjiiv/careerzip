@@ -8,7 +8,9 @@ import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
 import { dDay, deadlineTone, formatDate } from '@/utils/date'
 import RecommendationList from '@/components/jobs/RecommendationList.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 
@@ -57,10 +59,31 @@ watch(
 </script>
 
 <template>
-  <h1 class="page-title mb-4">
-    채용공고<small>{{ count }}건</small>
-  </h1>
+  <PageBanner
+    title="채용공고"
+    :count="count"
+    description="제목·기관·직종·지역으로 찾고, 마음에 들면 지원 관리에 담아요."
+    tone="yellow"
+  >
+    <form
+      class="d-flex gap-2"
+      role="search"
+      @submit.prevent="apply({ q: searchText.trim(), page: '1' })"
+    >
+      <input
+        v-model="searchText"
+        class="form-control form-control-lg"
+        type="search"
+        aria-label="공고 검색"
+        placeholder="제목·기관·직종·지역 검색"
+      />
+      <button class="btn btn-dark btn-lg text-nowrap" type="submit">검색</button>
+    </form>
+    <template #art><FolderArt item="job" /></template>
+  </PageBanner>
+  <!-- 검색 결과를 볼 때는 결과가 먼저 보이게 추천을 뺀다. -->
   <RecommendationList
+    v-if="!filters.q"
     :results="results"
     :logged-in="auth.isLoggedIn"
     :needs-profile="needsProfile"
@@ -68,20 +91,7 @@ watch(
     :error="recommendationError"
     @retry="recommend"
   />
-  <form
-    class="d-flex gap-2 mb-4"
-    role="search"
-    @submit.prevent="apply({ q: searchText.trim(), page: '1' })"
-  >
-    <input
-      v-model="searchText"
-      class="form-control"
-      type="search"
-      aria-label="공고 검색"
-      placeholder="제목·기관·직종·지역 검색"
-    />
-    <button class="btn btn-dark text-nowrap" type="submit">검색</button>
-  </form>
+  <h2 class="section-title">{{ filters.q ? `‘${filters.q}’ 검색 결과` : '전체 공고' }}</h2>
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">
     <p>{{ error }}</p>
@@ -95,30 +105,30 @@ watch(
   />
   <EmptyState v-else-if="!items.length" message="등록된 채용공고가 없어요." />
   <template v-else>
-    <div class="row g-3">
-      <div v-for="job in items" :key="job.id" class="col-md-6">
-        <article class="panel h-100">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-            <span class="small text-muted-cz">{{ job.organization }}</span>
-            <span
-              v-if="job.deadline"
-              :class="['tone-badge', `tone-${deadlineTone(job.deadline)}`]"
-              >{{ dDay(job.deadline) }}</span
-            >
-          </div>
-          <h2 class="h5 mb-3">
-            <RouterLink :to="`/jobs/${job.id}`" class="title-link">{{ job.title }}</RouterLink>
-          </h2>
-          <div>
-            <span class="chip">{{ job.job_category || '직종 미기재' }}</span>
-            <span class="chip">{{ job.region || '지역 미기재' }}</span>
-            <span class="chip">{{ job.career || '경력 미기재' }}</span>
-          </div>
-          <p class="small text-muted-cz mt-2 mb-0">
-            마감: {{ formatDate(job.deadline) || '미기재' }}
-          </p>
-        </article>
-      </div>
+    <div class="card-grid">
+      <article
+        v-for="job in items"
+        :key="job.id"
+        :class="['job lift', `tone-${deadlineTone(job.deadline)}`]"
+      >
+        <div class="job-top">
+          <span class="organization">{{ job.organization }}</span>
+          <span v-if="job.deadline" class="d-day">{{ dDay(job.deadline) }}</span>
+        </div>
+        <h3 class="h5 mb-3">
+          <RouterLink :to="`/jobs/${job.id}`" class="title-link stretched-link">{{
+            job.title
+          }}</RouterLink>
+        </h3>
+        <div>
+          <span class="chip">{{ job.job_category || '직종 미기재' }}</span>
+          <span class="chip">{{ job.region || '지역 미기재' }}</span>
+          <span class="chip">{{ job.career || '경력 미기재' }}</span>
+        </div>
+        <p class="small text-muted-cz mt-auto mb-0">
+          마감: {{ formatDate(job.deadline) || '미기재' }}
+        </p>
+      </article>
     </div>
     <PaginationBar
       :page="Number(filters.page)"
@@ -127,3 +137,39 @@ watch(
     />
   </template>
 </template>
+
+<style scoped>
+.job {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 13rem;
+  padding: 0 1.2rem 1.1rem;
+  overflow: hidden;
+  border: 1px solid var(--cz-line);
+  border-radius: var(--cz-radius);
+  background: #fff;
+}
+.job-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 4rem;
+  margin: 0 -1.2rem 1rem;
+  padding: 0.6rem 1.2rem;
+  background: linear-gradient(120deg, var(--tone-bg), var(--tone-fill));
+}
+.organization {
+  color: var(--tone-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.d-day {
+  font-family: var(--cz-title-font);
+  flex-shrink: 0;
+  color: var(--tone-ink);
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+</style>

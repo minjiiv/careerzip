@@ -1,4 +1,32 @@
+/* 나눔스퀘어라운드: 굵기마다 파일이 따로 있어 한 글꼴로 묶는다. */
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 800 900;
+  font-display: swap;
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2')
+    format('woff2');
+}
+
 :root {
+  /* 제목·D-day처럼 크게 보이는 글자에만 쓴다. */
+  --cz-title-font: 'Jua', 'NanumSquareRound', 'Malgun Gothic', sans-serif;
+
   --cz-bg: #fffcf8;
   --cz-ink: #2e2320;
   --cz-muted: #6d655f;
@@ -40,8 +68,7 @@
 body {
   color: var(--cz-ink);
   font-family:
-    'Pretendard Variable',
-    'Pretendard',
+    'NanumSquareRound',
     'Apple SD Gothic Neo',
     'Noto Sans KR',
     'Malgun Gothic',
@@ -49,7 +76,16 @@ body {
     -apple-system,
     sans-serif;
   letter-spacing: -0.01em;
+  /* 주아는 굵기가 하나뿐이라 브라우저가 억지로 굵게 만들면 뭉개진다. */
+  font-synthesis: none;
   word-break: keep-all;
+}
+
+h1,
+h2,
+h3,
+.modal-title {
+  font-family: var(--cz-title-font);
 }
 
 a {
@@ -172,6 +208,36 @@ a {
   font-size: 0.95rem;
 }
 
+.form-check-input {
+  border-color: #b9caa3;
+}
+
+.form-check-input:focus {
+  border-color: var(--cz-primary);
+  box-shadow: 0 0 0 0.2rem rgba(88, 120, 63, 0.2);
+}
+
+.form-check-input:checked {
+  background-color: var(--cz-primary);
+  border-color: var(--cz-primary);
+}
+
+/* 상태 필터·탭 */
+.nav-pills .nav-link {
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--cz-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cz-muted);
+}
+
+.nav-pills .nav-link.active {
+  border-color: var(--cz-green);
+  background: var(--cz-green);
+  color: var(--cz-green-ink);
+  font-weight: 700;
+}
+
 /* 알림·모달·표 */
 .alert {
   border-radius: 0.9rem;
@@ -276,12 +342,16 @@ a {
 
 .tone-blue {
   --tone-bg: var(--cz-blue);
+  --tone-soft: #f1f6fa;
   --tone-ink: var(--cz-blue-ink);
+  --tone-fill: #b3cee2;
 }
 
 .tone-gray {
   --tone-bg: var(--cz-gray);
+  --tone-soft: #f8f6f2;
   --tone-ink: var(--cz-gray-ink);
+  --tone-fill: #d6cec2;
 }
 
 .tone-badge {
@@ -320,25 +390,69 @@ a {
   text-decoration: underline;
 }
 
-/* 이름과 값을 나란히 보여주는 상세 정보 */
-.info-list {
+/* 카드 목록 */
+.card-grid {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.6rem 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min, 18rem), 100%), 1fr));
+  gap: 1rem;
   margin: 0;
-  padding: 1rem 1.25rem;
-  border-radius: 0.9rem;
-  background: #faf7f1;
+  padding: 0;
+  list-style: none;
 }
 
-.info-list dt {
-  color: var(--cz-muted);
+/* 누르면 상세로 가는 카드 */
+.lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.lift:hover {
+  box-shadow: 0 10px 24px rgba(70, 55, 40, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.section-title {
+  margin-bottom: 1rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+/* 배너 안에 한 줄로 놓는 정보 */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.25rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: #574f49;
+  font-size: 0.85rem;
   font-weight: 500;
 }
 
-.info-list dd {
+.facts dd {
   margin: 0;
+  font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+/* 배너 오른쪽의 큰 D-day */
+.big-day {
+  font-family: var(--cz-title-font);
+  display: block;
+  color: var(--tone-ink);
+  font-size: clamp(1.9rem, 7vw, 5.5rem);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* 읽거나 입력하는 화면은 줄이 너무 길어지지 않게 한다. */
@@ -355,6 +469,55 @@ a {
 
 .back-link:hover {
   color: var(--cz-link);
+}
+
+/* 본문 폭(.container)을 벗어나 화면 끝까지 쓰는 배너와 목록. 본문 바로 아래에만 쓴다.
+   안쪽 .edge는 내용의 시작 위치를 상단 메뉴와 맞춘다. */
+#app {
+  overflow-x: clip;
+}
+
+.full-bleed {
+  margin-inline: calc(50% - 50vw);
+}
+
+:root {
+  --cz-container: 100%;
+  --edge: max(0.75rem, calc((100% - var(--cz-container)) / 2 + 0.75rem));
+}
+
+.edge {
+  padding-inline: var(--edge);
+}
+
+@media (min-width: 576px) {
+  :root {
+    --cz-container: 540px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --cz-container: 720px;
+  }
+}
+
+@media (min-width: 992px) {
+  :root {
+    --cz-container: 960px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --cz-container: 1140px;
+  }
+}
+
+@media (min-width: 1400px) {
+  :root {
+    --cz-container: 1320px;
+  }
 }
 
 /* 오른쪽 등록 창 */

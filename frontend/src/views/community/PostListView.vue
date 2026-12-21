@@ -7,7 +7,9 @@ import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
 import { formatDateTime } from '@/utils/date'
 import { postCategoryLabel, postCategoryTone } from '@/utils/community'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 
@@ -49,18 +51,23 @@ watch(
 </script>
 
 <template>
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="page-title">
-      커뮤니티<small>{{ count }}건</small>
-    </h1>
-    <RouterLink v-if="auth.isLoggedIn" to="/community/new" class="btn btn-dark">글쓰기</RouterLink>
+  <PageBanner
+    title="커뮤니티"
+    :count="count"
+    description="취업 정보와 후기를 나누고, 궁금한 걸 물어봐요."
+    tone="blue"
+  >
+    <RouterLink v-if="auth.isLoggedIn" to="/community/new" class="btn btn-dark btn-lg"
+      >글쓰기</RouterLink
+    >
     <RouterLink
       v-else
       :to="{ name: 'login', query: { redirect: '/community/new' } }"
-      class="btn btn-dark"
+      class="btn btn-dark btn-lg"
       >로그인 후 글쓰기</RouterLink
     >
-  </div>
+    <template #art><FolderArt item="chat" /></template>
+  </PageBanner>
   <form
     class="d-flex gap-2 mb-4"
     role="search"
@@ -88,15 +95,19 @@ watch(
   />
   <EmptyState v-else-if="!items.length" message="아직 게시글이 없어요. 첫 이야기를 나눠 보세요." />
   <template v-else>
-    <ul class="list-unstyled panel py-2">
-      <li v-for="post in items" :key="post.id" class="post-item">
-        <span :class="['tone-badge', `tone-${postCategoryTone(post.category)}`]">{{
-          postCategoryLabel(post.category)
-        }}</span>
-        <h2 class="h5 mt-2">
-          <RouterLink :to="`/community/${post.id}`" class="title-link">{{ post.title }}</RouterLink>
+    <ul class="card-grid">
+      <li
+        v-for="post in items"
+        :key="post.id"
+        :class="['post-item lift', `tone-${postCategoryTone(post.category)}`]"
+      >
+        <span class="tone-badge">{{ postCategoryLabel(post.category) }}</span>
+        <h2 class="h5 my-3">
+          <RouterLink :to="`/community/${post.id}`" class="title-link stretched-link">{{
+            post.title
+          }}</RouterLink>
         </h2>
-        <p class="small text-muted-cz mb-0">
+        <p class="small text-muted-cz mt-auto mb-0">
           {{ post.author.username }} · {{ formatDateTime(post.created_at) }}
         </p>
       </li>
@@ -111,10 +122,16 @@ watch(
 
 <style scoped>
 .post-item {
-  padding: 1.1rem 0;
-  border-bottom: 1px solid var(--cz-line);
-}
-.post-item:last-child {
-  border-bottom: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 10.5rem;
+  padding: 1.2rem;
+  border: 1px solid var(--cz-line);
+  border-top: 6px solid var(--tone-fill);
+  border-radius: var(--cz-radius);
+  background: #fff;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -101,6 +101,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/goals',
+    name: 'goals',
+    component: () => import('@/views/goals/GoalView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/dashboard',
     name: 'dashboard',
     component: () => import('@/views/insights/DashboardView.vue'),

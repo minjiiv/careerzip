@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
 import FolderMascot from '@/components/common/FolderMascot.vue'
+import SceneBox from '@/components/common/SceneBox.vue'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -40,7 +41,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section class="auth-box panel mx-auto">
+  <SceneBox>
     <div class="text-center">
       <FolderMascot class="mascot" />
       <h1 class="page-title mt-2 mb-4">로그인</h1>
@@ -80,15 +81,10 @@ async function onSubmit() {
       계정이 없나요?
       <RouterLink :to="{ name: 'signup', query: route.query }">회원가입</RouterLink>
     </p>
-  </section>
+  </SceneBox>
 </template>
 
 <style scoped>
-.auth-box {
-  max-width: 440px;
-  margin-top: 1.5rem;
-  padding: 2rem;
-}
 .mascot {
   width: 7rem;
 }

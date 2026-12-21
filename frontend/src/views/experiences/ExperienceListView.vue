@@ -9,7 +9,9 @@ import { parseError } from '@/utils/errors'
 import ExperienceCard from '@/components/experiences/ExperienceCard.vue'
 import ExperienceForm from '@/components/experiences/ExperienceForm.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 
 const route = useRoute()
@@ -93,12 +95,14 @@ async function onCreate(payload) {
 </script>
 
 <template>
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="page-title">
-      경험 보관함<small>{{ count }}건</small>
-    </h1>
-    <button type="button" class="btn btn-dark" @click="openForm">+ 경험 등록</button>
-  </div>
+  <PageBanner
+    title="경험 보관함"
+    :count="count"
+    description="흩어진 경험을 폴더에 모아 두고, 자소서에 꺼내 써요."
+  >
+    <button type="button" class="btn btn-dark btn-lg" @click="openForm">+ 경험 등록</button>
+    <template #art><FolderArt item="project" /></template>
+  </PageBanner>
 
   <div class="row g-2 mb-4">
     <form class="filters col-md-9 d-flex gap-2 flex-wrap" role="search" @submit.prevent="onSearch">
@@ -117,7 +121,9 @@ async function onCreate(payload) {
         aria-label="역량 필터"
       />
       <button type="submit" class="btn btn-outline-dark">검색·필터 적용</button>
-      <span class="text-muted-cz small">역량 필터는 저장된 STAR 분석의 역량과 정확히 일치하는 경험을 찾아요.</span>
+      <span class="text-muted-cz small"
+        >역량 필터는 저장된 STAR 분석의 역량과 정확히 일치하는 경험을 찾아요.</span
+      >
     </form>
     <div class="col-md-3">
       <select
@@ -148,10 +154,8 @@ async function onCreate(payload) {
     @action="openForm"
   />
   <template v-else>
-    <div class="row g-3">
-      <div v-for="exp in items" :key="exp.id" class="col-md-6 col-lg-4">
-        <ExperienceCard :experience="exp" />
-      </div>
+    <div class="card-grid exp-grid">
+      <ExperienceCard v-for="exp in items" :key="exp.id" :experience="exp" />
     </div>
     <PaginationBar
       :page="Number(filters.page)"
@@ -175,6 +179,15 @@ async function onCreate(payload) {
 </template>
 
 <style scoped>
+.exp-grid {
+  --card-min: 15rem;
+}
+@media (max-width: 575.98px) {
+  .exp-grid {
+    --card-min: 9.5rem;
+    gap: 0.75rem;
+  }
+}
 .filters .form-control {
   flex: 1 1 14rem;
   width: auto;

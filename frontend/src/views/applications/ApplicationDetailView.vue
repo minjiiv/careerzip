@@ -18,6 +18,7 @@ import StageForm from '@/components/applications/StageForm.vue'
 import StageTimeline from '@/components/applications/StageTimeline.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 
 const route = useRoute()
@@ -175,109 +176,116 @@ async function onDeleteStage() {
 </script>
 
 <template>
-  <RouterLink to="/applications" class="back-link">← 지원 관리</RouterLink>
+  <LoadingSkeleton v-if="loading" />
 
-  <LoadingSkeleton v-if="loading" class="mt-3" />
+  <template v-else-if="app">
+    <PageBanner
+      :title="`${app.company} · ${app.role}`"
+      :tone="deadlineTone(app.deadline)"
+      back-to="/applications"
+      back-label="지원 관리"
+    >
+      <template #eyebrow><StatusBadge :value="app.status" /></template>
+      <dl class="facts mb-4">
+        <div>
+          <dt>마감</dt>
+          <dd>{{ formatDate(app.deadline) || '미정' }}</dd>
+        </div>
+        <div v-if="app.posting_url">
+          <dt>공고</dt>
+          <dd>
+            <a :href="app.posting_url" target="_blank" rel="noopener noreferrer">원문 링크 ↗</a>
+          </dd>
+        </div>
+      </dl>
+      <div class="d-flex flex-wrap gap-2">
+        <RouterLink :to="`/applications/${app.id}/essays`" class="btn btn-dark btn-lg">
+          자기소개서 작성 →
+        </RouterLink>
+        <RouterLink :to="`/applications/${app.id}/interview`" class="btn btn-outline-dark btn-lg">
+          면접 준비·복기 → <span class="text-muted-cz">(심화)</span>
+        </RouterLink>
+      </div>
+      <template v-if="app.deadline" #art>
+        <span class="big-day">{{ dDay(app.deadline) }}</span>
+      </template>
+    </PageBanner>
 
-  <div v-else-if="app" class="row g-4 mt-1">
-    <section class="col-lg-5">
-      <div class="panel">
-        <template v-if="!editing">
-          <h1 class="h4 fw-bold mb-3">{{ app.company }} · {{ app.role }}</h1>
-          <dl class="info-list mb-4">
-            <dt>상태</dt>
-            <dd><StatusBadge :value="app.status" /></dd>
-            <dt>마감</dt>
-            <dd v-if="app.deadline">
-              {{ formatDate(app.deadline) }}
-              <span :class="['tone-badge ms-1', `tone-${deadlineTone(app.deadline)}`]">
-                {{ dDay(app.deadline) }}
-              </span>
-            </dd>
-            <dd v-else class="text-muted-cz">미정</dd>
-            <template v-if="app.posting_url">
-              <dt>공고</dt>
-              <dd>
-                <a :href="app.posting_url" target="_blank" rel="noopener noreferrer">원문 링크 ↗</a>
-              </dd>
-            </template>
-          </dl>
-          <h2 class="h6 fw-bold">기업 인재상</h2>
-          <p class="pre-line text-muted-cz">{{ app.values || '입력한 인재상이 없어요.' }}</p>
-          <div class="d-flex gap-2 mb-4">
-            <button type="button" class="btn btn-outline-dark btn-sm" @click="editing = true">
-              수정
-            </button>
+    <div class="row g-4">
+      <section class="col-lg-5">
+        <div class="panel">
+          <template v-if="!editing">
+            <h2 class="h5 fw-bold">기업 인재상</h2>
+            <p class="pre-line text-muted-cz">{{ app.values || '입력한 인재상이 없어요.' }}</p>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-dark btn-sm" @click="editing = true">
+                수정
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger btn-sm"
+                @click="confirmDeleteApp = true"
+              >
+                삭제
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <h2 class="h5 fw-bold mb-3">지원 정보 수정</h2>
+            <ApplicationForm
+              :initial="app"
+              :errors="appErrors"
+              :busy="appBusy"
+              submit-label="저장"
+              @submit="onUpdateApp"
+              @cancel="editing = false"
+            />
+          </template>
+        </div>
+      </section>
+
+      <section class="col-lg-7">
+        <div class="panel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">전형 타임라인</h2>
             <button
+              v-if="!addingStage"
               type="button"
-              class="btn btn-outline-danger btn-sm"
-              @click="confirmDeleteApp = true"
+              class="btn btn-dark btn-sm"
+              @click="openAddStage"
             >
-              삭제
+              + 전형 추가
             </button>
           </div>
-          <RouterLink :to="`/applications/${app.id}/essays`" class="btn btn-dark w-100 mb-2">
-            자기소개서 작성 →
-          </RouterLink>
-          <RouterLink :to="`/applications/${app.id}/interview`" class="btn btn-outline-dark w-100">
-            면접 준비·복기 → <span class="text-muted-cz">(심화)</span>
-          </RouterLink>
-        </template>
-        <template v-else>
-          <h1 class="h5 fw-bold mb-3">지원 정보 수정</h1>
-          <ApplicationForm
-            :initial="app"
-            :errors="appErrors"
-            :busy="appBusy"
-            submit-label="저장"
-            @submit="onUpdateApp"
-            @cancel="editing = false"
+
+          <StageTimeline
+            v-if="stages.length"
+            :stages="stages"
+            :editing-id="editingStageId"
+            :errors="stageErrors"
+            :busy="stageBusy"
+            @edit="openEditStage"
+            @save-stage="onUpdateStage"
+            @cancel-edit="editingStageId = null"
+            @delete-stage="(id) => (deletingStageId = id)"
           />
-        </template>
-      </div>
-    </section>
+          <p v-else-if="!addingStage" class="text-muted-cz mb-0">
+            아직 기록한 전형이 없어요. 서류·필기·면접 일정을 추가해 보세요.
+          </p>
 
-    <section class="col-lg-7">
-      <div class="panel">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h2 class="h5 fw-bold mb-0">전형 타임라인</h2>
-          <button
-            v-if="!addingStage"
-            type="button"
-            class="btn btn-dark btn-sm"
-            @click="openAddStage"
-          >
-            + 전형 추가
-          </button>
+          <StageForm
+            v-if="addingStage"
+            :key="addKey"
+            class="mt-2"
+            :errors="stageErrors"
+            :busy="stageBusy"
+            @submit="onCreateStage"
+            @cancel="addingStage = false"
+          />
         </div>
-
-        <StageTimeline
-          v-if="stages.length"
-          :stages="stages"
-          :editing-id="editingStageId"
-          :errors="stageErrors"
-          :busy="stageBusy"
-          @edit="openEditStage"
-          @save-stage="onUpdateStage"
-          @cancel-edit="editingStageId = null"
-          @delete-stage="(id) => (deletingStageId = id)"
-        />
-        <p v-else-if="!addingStage" class="text-muted-cz mb-0">
-          아직 기록한 전형이 없어요. 서류·필기·면접 일정을 추가해 보세요.
-        </p>
-
-        <StageForm
-          v-if="addingStage"
-          :key="addKey"
-          class="mt-2"
-          :errors="stageErrors"
-          :busy="stageBusy"
-          @submit="onCreateStage"
-          @cancel="addingStage = false"
-        />
-      </div>
-    </section>
-  </div>
+      </section>
+    </div>
+  </template>
 
   <ConfirmModal
     :show="confirmDeleteApp"

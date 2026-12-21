@@ -1,37 +1,38 @@
 <script setup>
-import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { experienceTone, labelOf } from '@/utils/constants'
 import { formatPeriod } from '@/utils/date'
-import FolderIcon from '@/components/experiences/FolderIcon.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 
-const props = defineProps({
+defineProps({
   experience: { type: Object, required: true },
-  compact: { type: Boolean, default: false }, // 홈에서는 제목과 키워드 2개만 보여준다.
+  compact: { type: Boolean, default: false }, // 홈에서는 소속·성과·키워드를 뺀다.
 })
-
-const keywords = computed(() =>
-  props.compact ? props.experience.keywords.slice(0, 2) : props.experience.keywords,
-)
 </script>
 
 <template>
   <RouterLink
     :to="`/experiences/${experience.id}`"
-    :class="['exp-card', `tone-${experienceTone(experience.id)}`]"
+    :class="['exp-card', `tone-${experienceTone(experience.id)}`, { compact }]"
   >
-    <FolderIcon />
+    <FolderArt class="art" :item="experience.category" />
     <div class="body">
       <h3 class="title">{{ experience.title }}</h3>
-      <p v-if="!compact" class="text-muted-cz small mb-2">
-        {{ labelOf('category', experience.category) }} ·
-        <span v-if="experience.organization">{{ experience.organization }} · </span>
-        {{ formatPeriod(experience.started_on, experience.ended_on) }}
+      <p class="meta">
+        {{ labelOf('category', experience.category) }}
+        <template v-if="experience.started_on">
+          · {{ formatPeriod(experience.started_on, experience.ended_on) }}
+        </template>
       </p>
-      <p v-if="!compact && experience.outcomes" class="outcomes small mb-2">
-        {{ experience.outcomes }}
-      </p>
-      <span v-for="keyword in keywords" :key="keyword" class="chip">{{ keyword }}</span>
+      <template v-if="!compact">
+        <p v-if="experience.organization" class="small mb-0">{{ experience.organization }}</p>
+        <p v-if="experience.outcomes" class="outcomes small">{{ experience.outcomes }}</p>
+        <div v-if="experience.keywords.length" class="mt-2">
+          <span v-for="keyword in experience.keywords" :key="keyword" class="chip">
+            {{ keyword }}
+          </span>
+        </div>
+      </template>
     </div>
   </RouterLink>
 </template>
@@ -39,33 +40,80 @@ const keywords = computed(() =>
 <style scoped>
 .exp-card {
   display: flex;
-  gap: 0.9rem;
+  flex-direction: column;
   height: 100%;
-  padding: 1.35rem 1.25rem;
-  border: 1px solid var(--tone-bg);
+  min-height: 19rem;
+  padding: 1.25rem 1.1rem 1.1rem;
   border-radius: var(--cz-radius);
-  background: var(--tone-soft);
-  color: inherit;
+  background: linear-gradient(165deg, var(--tone-bg) 15%, var(--tone-fill));
+  color: var(--cz-ink);
   text-decoration: none;
-  transition: border-color 0.15s;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
-.exp-card:hover {
-  border-color: var(--tone-ink);
+.compact {
+  width: 13.5rem;
+}
+.art {
+  width: min(100%, 12rem);
+  margin-inline: auto;
 }
 .body {
-  min-width: 0;
+  margin-top: auto;
+  padding-top: 0.75rem;
 }
 .title {
-  margin: 0.35rem 0 0.5rem;
-  font-size: 1.1rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.outcomes {
   display: -webkit-box;
+  overflow: hidden;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.meta {
+  margin: 0.4rem 0 0;
+  color: var(--tone-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.outcomes {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin: 0.4rem 0 0;
+}
+.chip {
+  border-color: transparent;
+}
+.exp-card:hover {
+  box-shadow: 0 10px 24px rgba(70, 55, 40, 0.18);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exp-card:hover {
+    transform: translateY(-4px);
+  }
+  .exp-card:hover :deep(.item) {
+    transform: translateY(-7px);
+  }
+}
+@media (max-width: 575.98px) {
+  .exp-card {
+    min-height: 15.5rem;
+    padding: 1rem 0.9rem;
+  }
+  .compact {
+    width: 10.5rem;
+  }
+  .title {
+    font-size: 1.08rem;
+  }
 }
 </style>

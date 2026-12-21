@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   deleteExperience,
   fetchAnalysis,
@@ -13,11 +13,12 @@ import { useToastStore } from '@/stores/toast'
 import { experienceTone, labelOf } from '@/utils/constants'
 import { formatDate } from '@/utils/date'
 import { parseError } from '@/utils/errors'
-import FolderIcon from '@/components/experiences/FolderIcon.vue'
 import ExperienceForm from '@/components/experiences/ExperienceForm.vue'
 import StarResultCard from '@/components/experiences/StarResultCard.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -155,84 +156,95 @@ async function onDelete() {
 </script>
 
 <template>
-  <RouterLink to="/experiences" class="back-link">← 경험 보관함</RouterLink>
+  <LoadingSkeleton v-if="loading" />
 
-  <LoadingSkeleton v-if="loading" class="mt-3" />
+  <template v-else-if="experience">
+    <PageBanner
+      :title="experience.title"
+      :tone="experienceTone(experience.id)"
+      back-to="/experiences"
+      back-label="경험 보관함"
+    >
+      <template #eyebrow>
+        <span class="tone-badge bg-white">{{ labelOf('category', experience.category) }}</span>
+      </template>
+      <dl class="facts">
+        <div>
+          <dt>소속</dt>
+          <dd>{{ experience.organization || '-' }}</dd>
+        </div>
+        <div>
+          <dt>역할</dt>
+          <dd>{{ experience.role || '-' }}</dd>
+        </div>
+        <div>
+          <dt>기간</dt>
+          <dd>
+            {{ formatDate(experience.started_on) }} ~
+            {{ experience.ended_on ? formatDate(experience.ended_on) : '진행 중' }}
+          </dd>
+        </div>
+      </dl>
+      <template #art><FolderArt :item="experience.category" /></template>
+    </PageBanner>
 
-  <div v-else-if="experience" class="row g-4 mt-1">
-    <section class="col-lg-5">
-      <div class="panel">
-        <template v-if="!editing">
-          <div :class="['folder-head', `tone-${experienceTone(experience.id)}`]">
-            <FolderIcon />
-            <div>
-              <span class="tone-badge">{{ labelOf('category', experience.category) }}</span>
-              <h1 class="h4 fw-bold mt-2 mb-0">{{ experience.title }}</h1>
+    <div class="row g-4">
+      <section class="col-lg-5">
+        <div class="panel">
+          <template v-if="!editing">
+            <h2 class="h5 fw-bold">상황·수행 내용</h2>
+            <p class="pre-line">{{ experience.description || '-' }}</p>
+            <h2 class="h5 fw-bold mt-4">성과</h2>
+            <p class="pre-line">{{ experience.outcomes || '-' }}</p>
+            <div class="mb-3">
+              <span v-for="keyword in experience.keywords" :key="keyword" class="chip">
+                {{ keyword }}
+              </span>
             </div>
-          </div>
-          <dl class="info-list small mb-4">
-            <dt>소속</dt>
-            <dd>{{ experience.organization || '-' }}</dd>
-            <dt>역할</dt>
-            <dd>{{ experience.role || '-' }}</dd>
-            <dt>기간</dt>
-            <dd>
-              {{ formatDate(experience.started_on) }} ~
-              {{ experience.ended_on ? formatDate(experience.ended_on) : '진행 중' }}
-            </dd>
-          </dl>
-          <h2 class="h6 fw-bold">상황·수행 내용</h2>
-          <p class="pre-line">{{ experience.description || '-' }}</p>
-          <h2 class="h6 fw-bold">성과</h2>
-          <p class="pre-line">{{ experience.outcomes || '-' }}</p>
-          <div class="mb-3">
-            <span v-for="keyword in experience.keywords" :key="keyword" class="chip">
-              {{ keyword }}
-            </span>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-dark btn-sm" @click="editing = true">
-              수정
-            </button>
-            <button
-              type="button"
-              class="btn btn-outline-danger btn-sm"
-              @click="confirmDelete = true"
-            >
-              삭제
-            </button>
-          </div>
-        </template>
-        <template v-else>
-          <h1 class="h5 fw-bold mb-3">경험 수정</h1>
-          <ExperienceForm
-            :initial="experience"
-            :errors="errors"
-            :busy="busy"
-            submit-label="저장"
-            @submit="onUpdate"
-            @cancel="editing = false"
-          />
-        </template>
-      </div>
-    </section>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-dark btn-sm" @click="editing = true">
+                수정
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger btn-sm"
+                @click="confirmDelete = true"
+              >
+                삭제
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <h2 class="h5 fw-bold mb-3">경험 수정</h2>
+            <ExperienceForm
+              :initial="experience"
+              :errors="errors"
+              :busy="busy"
+              submit-label="저장"
+              @submit="onUpdate"
+              @cancel="editing = false"
+            />
+          </template>
+        </div>
+      </section>
 
-    <section class="col-lg-7">
-      <StarResultCard
-        v-model:editing="starEditing"
-        :analysis="analysis"
-        :loading="starLoading"
-        :load-error="starLoadError"
-        :analyzing="analyzing"
-        :analyze-error="analyzeError"
-        :saving="starSaving"
-        :errors="starErrors"
-        @reload="loadAnalysis"
-        @analyze="onAnalyze"
-        @save="onSaveAnalysis"
-      />
-    </section>
-  </div>
+      <section class="col-lg-7">
+        <StarResultCard
+          v-model:editing="starEditing"
+          :analysis="analysis"
+          :loading="starLoading"
+          :load-error="starLoadError"
+          :analyzing="analyzing"
+          :analyze-error="analyzeError"
+          :saving="starSaving"
+          :errors="starErrors"
+          @reload="loadAnalysis"
+          @analyze="onAnalyze"
+          @save="onSaveAnalysis"
+        />
+      </section>
+    </div>
+  </template>
 
   <ConfirmModal
     :show="confirmDelete"
@@ -247,15 +259,5 @@ async function onDelete() {
 <style scoped>
 .pre-line {
   white-space: pre-line;
-}
-.folder-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  margin: -0.5rem -0.5rem 1rem;
-  padding: 1.1rem;
-  border-radius: 0.9rem;
-  background: var(--tone-soft);
-  overflow-wrap: anywhere;
 }
 </style>
