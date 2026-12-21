@@ -172,19 +172,6 @@ async function onCreate(payload) {
 </template>
 
 <style scoped>
-.nav-pills .nav-link {
-  color: var(--cz-muted);
-  border: 1px solid var(--cz-line);
-  border-radius: 999px;
-  background: #fff;
-  padding: 0.35rem 1rem;
-}
-.nav-pills .nav-link.active {
-  background: var(--cz-green);
-  border-color: var(--cz-green);
-  color: var(--cz-green-ink);
-  font-weight: 700;
-}
 .table th {
   color: var(--cz-muted);
   font-weight: 500;

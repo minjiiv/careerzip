@@ -172,6 +172,36 @@ a {
   font-size: 0.95rem;
 }
 
+.form-check-input {
+  border-color: #b9caa3;
+}
+
+.form-check-input:focus {
+  border-color: var(--cz-primary);
+  box-shadow: 0 0 0 0.2rem rgba(88, 120, 63, 0.2);
+}
+
+.form-check-input:checked {
+  background-color: var(--cz-primary);
+  border-color: var(--cz-primary);
+}
+
+/* 상태 필터·탭 */
+.nav-pills .nav-link {
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--cz-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cz-muted);
+}
+
+.nav-pills .nav-link.active {
+  border-color: var(--cz-green);
+  background: var(--cz-green);
+  color: var(--cz-green-ink);
+  font-weight: 700;
+}
+
 /* 알림·모달·표 */
 .alert {
   border-radius: 0.9rem;
