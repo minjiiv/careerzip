@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
 import { growthOf } from '@/utils/goals'
+import PageBanner from '@/components/common/PageBanner.vue'
 import CompanyList from '@/components/goals/CompanyList.vue'
 import GrowthCard from '@/components/goals/GrowthCard.vue'
 import MonthlyGoals from '@/components/goals/MonthlyGoals.vue'
@@ -61,35 +62,41 @@ async function saveFinalGoal() {
 </script>
 
 <template>
-  <h1 class="page-title mb-2">목표</h1>
-  <p class="text-muted-cz mb-4">목표를 이룰 때마다 캐릭터가 조금씩 자라요.</p>
-
-  <section class="panel final-goal mb-4" aria-label="최종 목표">
-    <form v-if="editing" class="d-flex flex-wrap gap-2" @submit.prevent="saveFinalGoal">
-      <input
-        v-model="finalGoal"
-        class="form-control flex-grow-1 w-auto"
-        maxlength="255"
-        aria-label="최종 목표"
-        placeholder="예: 2027년 상반기 공기업 기술직 입사"
-      />
-      <button type="button" class="btn btn-outline-secondary" @click="editing = false">취소</button>
-      <button type="submit" class="btn btn-dark" :disabled="busy">
-        {{ busy ? '저장 중…' : '저장' }}
-      </button>
-    </form>
-    <div v-else class="d-flex justify-content-between align-items-center gap-3">
-      <div>
-        <span class="small text-muted-cz">나의 최종 목표</span>
-        <p class="fs-5 fw-bold mb-0">
-          {{ auth.user?.goal || '이루고 싶은 최종 목표를 적어 보세요.' }}
-        </p>
+  <PageBanner
+    class="goal-banner"
+    title="목표"
+    description="목표를 이룰 때마다 캐릭터가 조금씩 자라요."
+  >
+    <section class="panel final-goal" aria-label="최종 목표">
+      <form v-if="editing" class="d-flex flex-wrap gap-2" @submit.prevent="saveFinalGoal">
+        <input
+          v-model="finalGoal"
+          class="form-control flex-grow-1 w-auto"
+          maxlength="255"
+          aria-label="최종 목표"
+          placeholder="예: 2027년 상반기 공기업 기술직 입사"
+        />
+        <button type="button" class="btn btn-outline-secondary" @click="editing = false">
+          취소
+        </button>
+        <button type="submit" class="btn btn-dark" :disabled="busy">
+          {{ busy ? '저장 중…' : '저장' }}
+        </button>
+      </form>
+      <div v-else class="d-flex justify-content-between align-items-center gap-3">
+        <div>
+          <span class="small text-muted-cz">나의 최종 목표</span>
+          <p class="fs-5 fw-bold mb-0">
+            {{ auth.user?.goal || '이루고 싶은 최종 목표를 적어 보세요.' }}
+          </p>
+        </div>
+        <button type="button" class="btn btn-outline-dark btn-sm text-nowrap" @click="startEdit">
+          {{ auth.user?.goal ? '목표 수정' : '목표 적기' }}
+        </button>
       </div>
-      <button type="button" class="btn btn-outline-dark btn-sm text-nowrap" @click="startEdit">
-        {{ auth.user?.goal ? '목표 수정' : '목표 적기' }}
-      </button>
-    </div>
-  </section>
+    </section>
+    <template #art><GrowthCard :points="points" /></template>
+  </PageBanner>
 
   <section v-if="isEmpty" class="panel sample mb-4" aria-label="예시로 시작하기">
     <div>
@@ -103,11 +110,8 @@ async function saveFinalGoal() {
     </button>
   </section>
 
-  <div class="row g-4 mb-4">
+  <div class="row g-4">
     <div class="col-lg-5">
-      <GrowthCard :points="points" />
-    </div>
-    <div class="col-lg-7">
       <RoutineList
         :routines="routines"
         :today="today"
@@ -118,61 +122,78 @@ async function saveFinalGoal() {
         @remove="planner.removeRoutine"
       />
     </div>
+    <div class="col-lg-7">
+      <section class="panel h-100">
+        <ul class="nav nav-pills gap-2 mb-4">
+          <li v-for="tab in TABS" :key="tab.value" class="nav-item">
+            <button
+              type="button"
+              :class="['nav-link', { active: activeTab === tab.value }]"
+              :aria-pressed="activeTab === tab.value"
+              @click="activeTab = tab.value"
+            >
+              {{ tab.label }}
+            </button>
+          </li>
+        </ul>
+
+        <MonthlyGoals
+          v-if="activeTab === 'month'"
+          :goals="goals"
+          :current-month="today.slice(0, 7)"
+          @add="planner.addGoal"
+          @toggle="planner.toggleGoal"
+          @edit="planner.editGoal"
+          @remove="planner.removeGoal"
+        />
+        <WeeklyReview
+          v-else-if="activeTab === 'week'"
+          :goals="weekGoals"
+          :reviews="reviews"
+          :checks="checks"
+          :goal-hours="goalHours"
+          :today="today"
+          @add="planner.addWeekGoal"
+          @toggle="planner.toggleWeekGoal"
+          @edit="planner.editWeekGoal"
+          @remove="planner.removeWeekGoal"
+          @update="planner.updateReview"
+          @update-goal-hours="planner.setGoalHours"
+        />
+        <CompanyList
+          v-else
+          :companies="companies"
+          @save="planner.saveCompany"
+          @remove="planner.removeCompany"
+        />
+      </section>
+    </div>
   </div>
-
-  <section class="panel">
-    <ul class="nav nav-pills gap-2 mb-4">
-      <li v-for="tab in TABS" :key="tab.value" class="nav-item">
-        <button
-          type="button"
-          :class="['nav-link', { active: activeTab === tab.value }]"
-          :aria-pressed="activeTab === tab.value"
-          @click="activeTab = tab.value"
-        >
-          {{ tab.label }}
-        </button>
-      </li>
-    </ul>
-
-    <MonthlyGoals
-      v-if="activeTab === 'month'"
-      :goals="goals"
-      :current-month="today.slice(0, 7)"
-      @add="planner.addGoal"
-      @toggle="planner.toggleGoal"
-      @edit="planner.editGoal"
-      @remove="planner.removeGoal"
-    />
-    <WeeklyReview
-      v-else-if="activeTab === 'week'"
-      :goals="weekGoals"
-      :reviews="reviews"
-      :checks="checks"
-      :goal-hours="goalHours"
-      :today="today"
-      @add="planner.addWeekGoal"
-      @toggle="planner.toggleWeekGoal"
-      @edit="planner.editWeekGoal"
-      @remove="planner.removeWeekGoal"
-      @update="planner.updateReview"
-      @update-goal-hours="planner.setGoalHours"
-    />
-    <CompanyList
-      v-else
-      :companies="companies"
-      @save="planner.saveCompany"
-      @remove="planner.removeCompany"
-    />
-  </section>
   <p class="text-muted-cz small mt-3 mb-0">
     최종 목표를 뺀 나머지 내용은 지금 쓰는 브라우저에만 저장돼요. 다른 컴퓨터에서는 보이지 않아요.
   </p>
 </template>
 
 <style scoped>
+/* 캐릭터 카드는 다른 배너 그림보다 넓고, 좁은 화면에서는 글 아래로 내려온다. */
+.goal-banner :deep(.art) {
+  width: 26rem;
+}
+@media (max-width: 991.98px) {
+  .goal-banner :deep(.inner) {
+    display: block;
+  }
+  .goal-banner :deep(.art) {
+    position: static;
+    width: 100%;
+    margin-top: 1rem;
+  }
+  .goal-banner :deep(.inner .text > *) {
+    margin-right: 0;
+  }
+}
 .final-goal {
-  background: #fff8e8;
-  border-color: var(--cz-yellow);
+  background: rgba(255, 255, 255, 0.85);
 }
 .final-goal p {
   overflow-wrap: anywhere;

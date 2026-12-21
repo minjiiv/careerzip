@@ -549,23 +549,3 @@ a {
     border-radius: 0;
   }
 }
-
-.info-list {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.6rem 1.25rem;
-  margin: 0;
-  padding: 1rem 1.25rem;
-  border-radius: 0.9rem;
-  background: #faf7f1;
-}
-
-.info-list dt {
-  color: var(--cz-muted);
-  font-weight: 500;
-}
-
-.info-list dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}

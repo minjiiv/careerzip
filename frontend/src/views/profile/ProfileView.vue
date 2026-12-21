@@ -6,7 +6,9 @@ import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
 import AppIcon from '@/components/common/AppIcon.vue'
 import TagInput from '@/components/common/TagInput.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -55,10 +57,13 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section class="profile mx-auto">
-    <h1 class="page-title mb-1">마이페이지</h1>
-    <p class="text-muted-cz mb-4">희망 직무와 기술을 입력하면 채용공고 추천에 사용돼요.</p>
-
+  <PageBanner
+    title="마이페이지"
+    description="희망 직무와 기술을 입력하면 채용공고 추천에 사용돼요."
+  >
+    <template #art><FolderArt item="internship" /></template>
+  </PageBanner>
+  <section class="narrow">
     <LoadingSkeleton v-if="loading" :rows="4" />
 
     <form v-else class="panel" novalidate @submit.prevent="onSubmit">
@@ -135,9 +140,3 @@ async function onSubmit() {
     </form>
   </section>
 </template>
-
-<style scoped>
-.profile {
-  max-width: 720px;
-}
-</style>

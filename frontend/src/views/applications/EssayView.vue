@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   createEssay,
   deleteEssay,
@@ -16,7 +16,9 @@ import { parseError } from '@/utils/errors'
 import EssayEditor from '@/components/applications/EssayEditor.vue'
 import EssayMatchList from '@/components/applications/EssayMatchList.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -225,10 +227,14 @@ function removeExperience(id) {
 </script>
 
 <template>
-  <RouterLink :to="`/applications/${route.params.id}`" class="back-link">
-    ← {{ app ? `${app.company} · ${app.role}` : '지원 상세' }}
-  </RouterLink>
-  <h1 class="page-title my-3">자기소개서</h1>
+  <PageBanner
+    title="자기소개서"
+    :back-to="`/applications/${route.params.id}`"
+    :back-label="app ? `${app.company} · ${app.role}` : '지원 상세'"
+    tone="yellow"
+  >
+    <template #art><FolderArt item="letter" /></template>
+  </PageBanner>
 
   <LoadingSkeleton v-if="loading" />
 

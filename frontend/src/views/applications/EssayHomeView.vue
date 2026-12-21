@@ -4,11 +4,12 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchApplications } from '@/api/applications'
 import { useQuerySync } from '@/composables/useQuerySync'
 import { useToastStore } from '@/stores/toast'
-import { formatMonthDay } from '@/utils/date'
+import { dDay, deadlineTone, formatMonthDay } from '@/utils/date'
 import { parseError } from '@/utils/errors'
-import AppIcon from '@/components/common/AppIcon.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
+import PageBanner from '@/components/common/PageBanner.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 
@@ -43,10 +44,13 @@ watch(() => route.query, load, { immediate: true })
 </script>
 
 <template>
-  <h1 class="page-title mb-2">자소서</h1>
-  <p class="text-muted-cz mb-4">
-    지원 건을 고르면 문항별로 자소서를 쓰고, AI에게 어울리는 경험을 추천받을 수 있어요.
-  </p>
+  <PageBanner
+    title="자소서"
+    description="지원 건을 고르면 문항별로 자소서를 쓰고, AI에게 어울리는 경험을 추천받을 수 있어요."
+    tone="yellow"
+  >
+    <template #art><FolderArt item="letter" /></template>
+  </PageBanner>
 
   <LoadingSkeleton v-if="loading" />
   <EmptyState
@@ -62,20 +66,23 @@ watch(() => route.query, load, { immediate: true })
     @action="router.push('/applications')"
   />
   <template v-else>
-    <div class="row g-3">
-      <div v-for="app in items" :key="app.id" class="col-md-6">
-        <RouterLink :to="`/applications/${app.id}/essays`" class="essay-app panel">
-          <span class="icon-box tone-green"><AppIcon name="note" /></span>
-          <span class="flex-grow-1">
-            <strong class="d-block mb-1">{{ app.company }} · {{ app.role }}</strong>
-            <StatusBadge :value="app.status" />
-            <span v-if="app.deadline" class="text-muted-cz small ms-2">
-              {{ formatMonthDay(app.deadline) }} 마감
-            </span>
+    <div class="card-grid">
+      <RouterLink
+        v-for="app in items"
+        :key="app.id"
+        :to="`/applications/${app.id}/essays`"
+        :class="['essay-app lift', `tone-${deadlineTone(app.deadline)}`]"
+      >
+        <FolderArt class="art" item="letter" />
+        <span v-if="app.deadline" class="d-day">{{ dDay(app.deadline) }}</span>
+        <strong class="name">{{ app.company }} · {{ app.role }}</strong>
+        <span>
+          <StatusBadge :value="app.status" />
+          <span v-if="app.deadline" class="small ms-2">
+            {{ formatMonthDay(app.deadline) }} 마감
           </span>
-          <AppIcon name="chevron" />
-        </RouterLink>
-      </div>
+        </span>
+      </RouterLink>
     </div>
     <PaginationBar
       :page="Number(filters.page)"
@@ -87,14 +94,41 @@ watch(() => route.query, load, { immediate: true })
 
 <style scoped>
 .essay-app {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  height: 100%;
-  color: inherit;
+  flex-direction: column;
+  min-height: 12.5rem;
+  padding: 1.2rem;
+  overflow: hidden;
+  border-radius: var(--cz-radius);
+  background: linear-gradient(130deg, var(--tone-bg) 20%, var(--tone-fill));
+  color: var(--cz-ink);
   text-decoration: none;
 }
-.essay-app:hover {
-  border-color: var(--cz-primary);
+.art {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  width: 6.75rem;
+}
+.d-day {
+  font-family: var(--cz-title-font);
+  color: var(--tone-ink);
+  font-size: 1.8rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+/* 이름이 길어져도 위쪽 그림과 겹치지 않게 자리를 비운다. */
+.name {
+  font-family: var(--cz-title-font);
+  margin-top: auto;
+  margin-bottom: 0.5rem;
+  padding-top: 7rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.d-day + .name {
+  padding-top: 5rem;
 }
 </style>
