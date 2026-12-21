@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'experiences',
     'applications',
     'careers',
+    'community',
 ]
 
 MIDDLEWARE = [

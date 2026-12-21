@@ -1,0 +1,92 @@
+[
+  {
+    "model": "accounts.user",
+    "fields": {
+      "username": "careerzip_sample_writer",
+      "password": "!",
+      "is_staff": false,
+      "is_superuser": false,
+      "is_active": true,
+      "email": "",
+      "first_name": "",
+      "last_name": "",
+      "date_joined": "2026-12-21T00:00:00Z",
+      "major": "",
+      "target_role": "",
+      "skills": [],
+      "certificates": [],
+      "goal": ""
+    }
+  },
+  {
+    "model": "accounts.user",
+    "fields": {
+      "username": "careerzip_sample_reader",
+      "password": "!",
+      "is_staff": false,
+      "is_superuser": false,
+      "is_active": true,
+      "email": "",
+      "first_name": "",
+      "last_name": "",
+      "date_joined": "2026-12-21T00:00:00Z",
+      "major": "",
+      "target_role": "",
+      "skills": [],
+      "certificates": [],
+      "goal": ""
+    }
+  },
+  {
+    "model": "community.post",
+    "pk": 100001,
+    "fields": {
+      "author": ["careerzip_sample_writer"],
+      "title": "[예시] 공공기관 채용 준비 자료를 공유해요",
+      "category": "information",
+      "body": "서비스 확인용 가상 게시글입니다. 관심 직무의 채용공고와 필요한 역량을 정리해 보세요. 실제 채용 안내가 아닙니다.",
+      "created_at": "2026-12-21T01:00:00Z"
+    }
+  },
+  {
+    "model": "community.post",
+    "pk": 100002,
+    "fields": {
+      "author": ["careerzip_sample_reader"],
+      "title": "[예시] 면접 준비 경험을 어떻게 정리하나요?",
+      "category": "question",
+      "body": "서비스 확인용 가상 질문입니다. 경험의 상황, 과제, 행동, 결과를 구분해 기록하는 방법을 함께 이야기해요.",
+      "created_at": "2026-12-21T02:00:00Z"
+    }
+  },
+  {
+    "model": "community.comment",
+    "pk": 100001,
+    "fields": {
+      "author": ["careerzip_sample_reader"],
+      "post": 100001,
+      "body": "[예시 댓글] 공고별 마감일도 함께 정리하면 도움이 될 것 같아요.",
+      "created_at": "2026-12-21T01:10:00Z"
+    }
+  },
+  {
+    "model": "community.comment",
+    "pk": 100002,
+    "fields": {
+      "author": ["careerzip_sample_writer"],
+      "post": 100002,
+      "body": "[예시 댓글] 본인이 맡은 역할과 실제 결과를 먼저 적어 보세요.",
+      "created_at": "2026-12-21T02:10:00Z"
+    }
+  },
+  {
+    "model": "community.comment",
+    "pk": 100003,
+    "fields": {
+      "author": ["careerzip_sample_reader"],
+      "post": 100002,
+      "body": "[예시 댓글] 감사합니다. 실제로 수행한 행동을 중심으로 정리해 볼게요.",
+      "created_at": "2026-12-21T02:20:00Z"
+    }
+  }
+]

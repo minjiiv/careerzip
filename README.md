@@ -82,9 +82,62 @@ python backend/manage.py test experiences.browser_checks --settings=config.brows
 
 직접 확인하려면 위 실행 방법으로 Django와 Vue를 켠 뒤 `http://localhost:5173/signup`에서 가입하고, `/profile`에서 프로필을 저장합니다. `/experiences`에서 경험 등록·검색·수정·삭제를, `/applications`와 지원 상세에서 지원·전형 등록·수정·삭제를 확인합니다. 로그아웃 후 개인 화면은 로그인으로 이동해야 합니다. 역량 필터에는 저장된 분석 태그가 필요합니다. 자동 브라우저 테스트는 합성 분석 데이터로 이 흐름을 검증하며 GMS를 호출하지 않습니다.
 
-남은 범위: 2.4 게시판·댓글 API와 fixture, 3.3 공고·게시판 화면, 4.1·4.2 전체 연계 검증은 아직 완료하지 않았습니다. 김민지 담당 STAR 생성·자소서 매칭 API는 미구현이며, F08은 현재 `search` 검색과 프로필 직무·기술 기반 추천만 구현되어 있습니다. 명세의 필터·status 필드, 경험 역량 추천, 이용 허용 확인 및 제출용 공고 500건 fixture의 빈 DB 검증은 별도 확인이 필요합니다.
+남은 범위: 3.3 공고·게시판 화면과 4.1·4.2 전체 연계 검증은 아직 완료하지 않았습니다. 2.4의 API·fixture 검증 결과는 아래에 정리했습니다. 김민지 담당 STAR 생성·자소서 매칭 API는 미구현이며, F08은 현재 `search` 검색과 프로필 직무·기술 기반 추천만 구현되어 있습니다. 명세의 필터·status 필드, 경험 역량 추천, 이용 허용 확인 및 제출용 공고 500건 fixture의 빈 DB 검증은 별도 확인이 필요합니다.
 
-작업 브랜치는 `feature/experience-competency-filter`이며 사용자 승인에 따라 로컬 커밋합니다. Push는 전체 담당 작업 종료 후 별도 승인으로 진행하고, MR 리뷰·병합도 대기 상태입니다. 간트차트 2.1은 진행 중으로 유지합니다.
+2.1 작업 브랜치는 `feature/experience-competency-filter`이며 사용자 승인으로 로컬 커밋 `909de04`를 만들었습니다. Push는 전체 담당 작업 종료 후 별도 승인으로 진행하고, MR 리뷰·병합도 대기 상태입니다. 간트차트 2.1은 진행 중으로 유지합니다.
+
+## WBS 2.4 게시글·댓글 API 및 fixture
+
+2026-12-21 / `feature/community-api`. 앞선 2.1 커밋을 기반으로 작업했습니다. 아래 구현과 검증은 로컬에서 통과했으며 커밋·push·MR 리뷰·병합은 대기 상태입니다. Vue 게시판 화면은 3.3에서 연결할 예정입니다.
+
+| 메서드 | API (`/api/v1` 기준) | 동작·권한 |
+|---|---|---|
+| GET / POST | `/posts/` | 공개 목록·검색 / 로그인 사용자 작성 |
+| GET / PATCH / DELETE | `/posts/{id}/` | 공개 상세 / 작성자 수정 / 작성자·관리자 삭제 |
+| GET / POST | `/posts/{id}/comments/` | 공개 댓글 목록 / 로그인 사용자 작성 |
+| PATCH / DELETE | `/posts/{id}/comments/{comment_id}/` | 작성자 수정 / 작성자·관리자 삭제 |
+
+목록은 기존과 동일한 페이지당 20건의 `{count,next,previous,results}` 구조입니다. 게시글은 최신순, 댓글은 작성순이며 같은 시각에는 ID로 정렬합니다. 게시글 제목·본문 검색은 `?q=검색어`, 페이지 이동은 `?page=2`를 사용합니다. 게시글은 `{title,category,body}`, 댓글은 `{body}`를 전송합니다. 분류는 ERD대로 필수 문자열(최대 50자)이며 `information`, `review`, `question`, `free` 등을 사용할 수 있습니다.
+
+작성자 응답은 `{id,username}`만 공개합니다. 작성자·ID·작성 시각·댓글의 상위 게시글은 서버가 정하며 요청으로 바꿀 수 없습니다. 관리자는 다른 사람의 글·댓글을 삭제할 수 있지만 수정할 수 없습니다. 게시글 삭제 시 그 게시글의 댓글만 함께 삭제합니다. 세션 미인증·CSRF 실패·권한 부족은 각각 구분되는 code와 403을 반환하고, 없는 객체나 다른 게시글에 속한 댓글은 404입니다. 생성 201, 조회·수정 200, 삭제 204, 잘못된 입력 400, 미지원 메서드 405를 확인했습니다.
+
+예시 fixture는 `backend/community/fixtures/community_sample.json`입니다. 예시 계정 2개·게시글 2개·댓글 3개를 포함하며, 모두 가상 데이터입니다. 예시 계정은 사용 가능한 비밀번호와 관리자 권한이 없습니다. 작성자 연결은 username 자연키를 사용합니다. 글·댓글은 100001~100003의 고정 ID를 사용하므로 같은 ID가 있는 DB에 로드하면 해당 레코드가 갱신됩니다. 기존 개발 데이터와 분리해 확인하려면 다음 임시 테스트 DB 검증을 사용합니다.
+
+```powershell
+python backend/manage.py test community.tests.CommunityFixtureTests
+python backend/manage.py test accounts experiences applications community
+python backend/manage.py check
+python backend/manage.py makemigrations --check --dry-run
+```
+
+| 검증 | 결과 |
+|---|---|
+| 게시판·댓글 API·권한·CSRF·입력·페이지네이션·fixture 테스트 13개 | 통과 |
+| 기존 회원·경험·지원 테스트 포함 총 30개 | 통과 |
+| 빈 테스트 DB migration 및 fixture 로드·재로드 | 계정 2·글 2·댓글 3, 공개 조회·검색 통과 |
+| Django check / migration 누락 검사 | 문제 없음 |
+| 실제 Chromium API 흐름 1개 | 통과 |
+
+Chromium 검증은 브라우저의 세션 쿠키·fetch로 예시 데이터 공개 조회, 로그인, 글·댓글 작성·수정, CSRF 없는 수정 거부, 타인 변경 거부, 관리자 수정 거부·삭제 허용, 잘못된 상위 게시글의 댓글 삭제 404, 로그아웃을 확인합니다. Vue 화면 검증과는 별개이며, 이 흐름에서 pageerror는 없었습니다. 앞선 브라우저 검증과 같은 Playwright·Chromium 설치 환경에서 실행합니다.
+
+```powershell
+python backend/manage.py test community.browser_checks --settings=config.browser_test_settings
+```
+
+직접 API를 확인하려면 비어 있는 개발 DB에 다음 명령으로 예시 데이터를 로드하고 서버를 실행합니다. 이 명령은 실행하는 개발 DB에 데이터를 저장합니다.
+
+```powershell
+python backend/manage.py migrate
+python backend/manage.py loaddata community_sample
+python backend/manage.py runserver 8000
+```
+
+- 목록: `http://127.0.0.1:8000/api/v1/posts/`
+- 검색: `http://127.0.0.1:8000/api/v1/posts/?q=공공기관`
+- 상세: `http://127.0.0.1:8000/api/v1/posts/100002/`
+- 댓글 2건: `http://127.0.0.1:8000/api/v1/posts/100002/comments/`
+
+조회는 비로그인으로 가능합니다. 쓰기·권한 흐름은 위 브라우저 테스트로 재현할 수 있습니다. `/community` 화면은 아직 준비 중이며, GMS나 외부 공고 API 없이 이 단위의 검증을 실행할 수 있습니다. 간트차트 2.4는 진행 중이며 완료율을 별도로 산정하지 않았습니다. 3.3 화면 연동, 4.1·4.2 전체 통합과 F08·GMS 의존 항목은 완료로 표시하지 않았습니다.
 
 ## Getting started
 
