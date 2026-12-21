@@ -342,12 +342,16 @@ a {
 
 .tone-blue {
   --tone-bg: var(--cz-blue);
+  --tone-soft: #f1f6fa;
   --tone-ink: var(--cz-blue-ink);
+  --tone-fill: #b3cee2;
 }
 
 .tone-gray {
   --tone-bg: var(--cz-gray);
+  --tone-soft: #f8f6f2;
   --tone-ink: var(--cz-gray-ink);
+  --tone-fill: #d6cec2;
 }
 
 .tone-badge {
@@ -386,25 +390,69 @@ a {
   text-decoration: underline;
 }
 
-/* 이름과 값을 나란히 보여주는 상세 정보 */
-.info-list {
+/* 카드 목록 */
+.card-grid {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.6rem 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min, 18rem), 100%), 1fr));
+  gap: 1rem;
   margin: 0;
-  padding: 1rem 1.25rem;
-  border-radius: 0.9rem;
-  background: #faf7f1;
+  padding: 0;
+  list-style: none;
 }
 
-.info-list dt {
-  color: var(--cz-muted);
+/* 누르면 상세로 가는 카드 */
+.lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.lift:hover {
+  box-shadow: 0 10px 24px rgba(70, 55, 40, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.section-title {
+  margin-bottom: 1rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+/* 배너 안에 한 줄로 놓는 정보 */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.25rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: #574f49;
+  font-size: 0.85rem;
   font-weight: 500;
 }
 
-.info-list dd {
+.facts dd {
   margin: 0;
+  font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+/* 배너 오른쪽의 큰 D-day */
+.big-day {
+  font-family: var(--cz-title-font);
+  display: block;
+  color: var(--tone-ink);
+  font-size: clamp(1.9rem, 7vw, 5.5rem);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* 읽거나 입력하는 화면은 줄이 너무 길어지지 않게 한다. */
@@ -421,6 +469,55 @@ a {
 
 .back-link:hover {
   color: var(--cz-link);
+}
+
+/* 본문 폭(.container)을 벗어나 화면 끝까지 쓰는 배너와 목록. 본문 바로 아래에만 쓴다.
+   안쪽 .edge는 내용의 시작 위치를 상단 메뉴와 맞춘다. */
+#app {
+  overflow-x: clip;
+}
+
+.full-bleed {
+  margin-inline: calc(50% - 50vw);
+}
+
+:root {
+  --cz-container: 100%;
+  --edge: max(0.75rem, calc((100% - var(--cz-container)) / 2 + 0.75rem));
+}
+
+.edge {
+  padding-inline: var(--edge);
+}
+
+@media (min-width: 576px) {
+  :root {
+    --cz-container: 540px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --cz-container: 720px;
+  }
+}
+
+@media (min-width: 992px) {
+  :root {
+    --cz-container: 960px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --cz-container: 1140px;
+  }
+}
+
+@media (min-width: 1400px) {
+  :root {
+    --cz-container: 1320px;
+  }
 }
 
 /* 오른쪽 등록 창 */
@@ -451,4 +548,24 @@ a {
   .drawer {
     border-radius: 0;
   }
+}
+
+.info-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1.25rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-radius: 0.9rem;
+  background: #faf7f1;
+}
+
+.info-list dt {
+  color: var(--cz-muted);
+  font-weight: 500;
+}
+
+.info-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
