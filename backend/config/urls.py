@@ -3,7 +3,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from accounts import views as accounts
-from applications.views import ApplicationViewSet, StageDetail, StageListCreate
+from applications.views import ApplicationViewSet, StageDetail, StageListCreate, EssayListCreate, EssayDetail, EssayMatches
 from careers.views import JobPostingViewSet, recommendations
 from community.views import CommentDetail, CommentListCreate, PostViewSet
 from experiences.views import ExperienceViewSet
@@ -25,6 +25,9 @@ api_patterns = [
     path("posts/<int:post_id>/comments/<int:comment_id>/", CommentDetail.as_view()),
     path("applications/<int:application_id>/stages/", StageListCreate.as_view()),
     path("applications/<int:application_id>/stages/<int:stage_id>/", StageDetail.as_view()),
+    path("applications/<int:application_id>/essays/", EssayListCreate.as_view()),
+    path("applications/<int:application_id>/essays/<int:essay_id>/", EssayDetail.as_view()),
+    path("applications/<int:application_id>/essay-matches/", EssayMatches.as_view()),
     path("", include(router.urls)),
 ]
 

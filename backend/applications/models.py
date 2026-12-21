@@ -39,3 +39,21 @@ class StageRecord(models.Model):
     scheduled_at = models.DateTimeField(null=True, blank=True)
     outcome = models.CharField(max_length=20, choices=Outcome.choices, default=Outcome.PENDING)
     memo = models.TextField(blank=True)
+
+
+class Essay(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="essays")
+    question = models.TextField()
+    draft = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+    experiences = models.ManyToManyField(
+        "experiences.Experience", through="EssayExperience", related_name="essays", blank=True,
+    )
+
+
+class EssayExperience(models.Model):
+    essay = models.ForeignKey(Essay, on_delete=models.CASCADE, related_name="experience_links")
+    experience = models.ForeignKey("experiences.Experience", on_delete=models.CASCADE, related_name="essay_links")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("essay", "experience"), name="unique_essay_experience")]

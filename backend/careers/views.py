@@ -1,27 +1,71 @@
+from django.db.models import Case, CharField, F, Q, Value, When
 from django.utils import timezone
 from rest_framework import filters, serializers, viewsets
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from experiences.models import ExperienceAnalysis
 from .models import JobPosting
 
 
+def dated_postings():
+    """One Korean calendar date per query; unknown dates never imply open."""
+    today = timezone.localdate()
+    return JobPosting.objects.annotate(status=Case(
+        When(
+            Q(open_date__isnull=True) | Q(deadline__isnull=True)
+            | Q(open_date__gt=F("deadline")),
+            then=Value("unknown"),
+        ),
+        When(open_date__gt=today, then=Value("upcoming")),
+        When(deadline__lt=today, then=Value("closed")),
+        default=Value("open"), output_field=CharField(),
+    ))
+
+
+class PostingSearchFilter(filters.SearchFilter):
+    def get_search_terms(self, request):
+        # Reuse DRF's multi-term/quoted search semantics for both parameter names.
+        if request.query_params.get("q", "").strip():
+            self.search_param = "q"
+        return super().get_search_terms(request)
+
+
 class JobPostingSerializer(serializers.ModelSerializer):
+    status = serializers.CharField(read_only=True)
+
     class Meta:
         model = JobPosting
         fields = (
             "id", "source", "title", "organization", "job_category", "region",
-            "career", "open_date", "deadline", "source_url", "keywords",
+            "career", "open_date", "deadline", "source_url", "keywords", "status",
         )
 
 
 class JobPostingViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = JobPosting.objects.order_by("-open_date", "id")
     serializer_class = JobPostingSerializer
     permission_classes = [AllowAny]
-    filter_backends = [filters.SearchFilter]
+    filter_backends = [PostingSearchFilter]
     search_fields = ["title", "organization", "job_category", "region"]
+
+    def get_queryset(self):
+        queryset = dated_postings().order_by("-open_date", "id")
+        # Query parameters describe the collection, not the identity of a detail.
+        if self.action != "list":
+            return queryset
+        status = self.request.query_params.get("status", "").strip()
+        if status:
+            if status not in {"open", "upcoming", "closed", "unknown"}:
+                raise serializers.ValidationError({
+                    "status": "open, upcoming, closed, unknown 중 하나를 입력하세요.",
+                })
+            queryset = queryset.filter(status=status)
+        for field in ("region", "career", "job_category"):
+            value = self.request.query_params.get(field, "").strip()
+            if value:
+                queryset = queryset.filter(**{f"{field}__icontains": value})
+        return queryset
 
 
 def normalize(value):
@@ -36,12 +80,14 @@ def recommendations(request):
         normalize(skill) for skill in request.user.skills
         if isinstance(skill, str) and normalize(skill)
     }
+    analyses = ExperienceAnalysis.objects.filter(experience__owner=request.user)
+    for tags in analyses.values_list("competency_tags", flat=True):
+        skills.update(normalize(tag) for tag in tags if isinstance(tag, str) and normalize(tag))
     total_weight = 60 * bool(role) + 40 * bool(skills)
     if not total_weight:
         return Response({"results": [], "needs_profile": True})
 
-    today = timezone.localdate()
-    active_postings = JobPosting.objects.filter(open_date__lte=today, deadline__gte=today)
+    active_postings = dated_postings().filter(status="open")
     ranked = []
     for posting in active_postings:
         role_match = role and any(

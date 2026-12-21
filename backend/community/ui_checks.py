@@ -187,7 +187,7 @@ class JobsCommunityUITests(LiveServerTestCase):
             page.goto(self.base + "/jobs")
             recommendations = page.get_by_role("region", name="맞춤 채용공고", exact=True)
             expect(recommendations.locator("li")).to_have_count(5)
-            expect(recommendations).to_contain_text("일치 기술: Python")
+            expect(recommendations).to_contain_text("일치 기술·역량: Python")
             expect(recommendations).to_contain_text("직무: 백엔드")
             expect(recommendations.get_by_role("link", name="브라우저 공고 21", exact=True)).to_have_count(0)
             expect(recommendations.get_by_role("link", name="브라우저 공고 22", exact=True)).to_have_count(0)
