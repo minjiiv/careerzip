@@ -1,12 +1,20 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { deleteExperience, fetchExperience, updateExperience } from '@/api/experiences'
+import {
+  deleteExperience,
+  fetchAnalysis,
+  fetchExperience,
+  requestAnalysis,
+  updateAnalysis,
+  updateExperience,
+} from '@/api/experiences'
 import { useToastStore } from '@/stores/toast'
 import { labelOf } from '@/utils/constants'
 import { formatDate } from '@/utils/date'
 import { parseError } from '@/utils/errors'
 import ExperienceForm from '@/components/experiences/ExperienceForm.vue'
+import StarResultCard from '@/components/experiences/StarResultCard.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 
@@ -21,12 +29,23 @@ const busy = ref(false)
 const errors = ref({})
 const confirmDelete = ref(false)
 
+const analysis = ref(null)
+const starLoading = ref(true)
+const starLoadError = ref('')
+const analyzing = ref(false)
+const analyzeError = ref('')
+const starEditing = ref(false)
+const starSaving = ref(false)
+const starErrors = ref({})
+let starToken = 0 // 다른 경험이나 화면으로 옮긴 뒤 도착한 응답은 버린다.
+
 async function load() {
   loading.value = true
   editing.value = false
   try {
     const { data } = await fetchExperience(route.params.id)
     experience.value = data
+    loadAnalysis()
   } catch (error) {
     toast.error(parseError(error).message)
     router.replace({ name: 'experiences' })
@@ -36,6 +55,71 @@ async function load() {
 }
 
 watch(() => route.params.id, load, { immediate: true })
+
+async function loadAnalysis() {
+  const token = ++starToken
+  analysis.value = null
+  analyzing.value = false
+  analyzeError.value = ''
+  starEditing.value = false
+  starLoading.value = true
+  starLoadError.value = ''
+  try {
+    const { data } = await fetchAnalysis(experience.value.id)
+    if (token === starToken) analysis.value = data
+  } catch (error) {
+    // 404는 아직 분석하지 않은 정상 상태다.
+    if (token === starToken && error.response?.status !== 404) {
+      starLoadError.value = parseError(error).message
+    }
+  } finally {
+    if (token === starToken) starLoading.value = false
+  }
+}
+onBeforeUnmount(() => (starToken += 1))
+
+async function onAnalyze() {
+  if (analyzing.value) return
+  const token = starToken
+  analyzing.value = true
+  analyzeError.value = ''
+  try {
+    const { data } = await requestAnalysis(experience.value.id)
+    if (token !== starToken) return
+    analysis.value = data
+    toast.success('STAR 분석을 완료했어요.')
+  } catch (error) {
+    // 실패하면 서버도 기존 분석을 그대로 두므로 화면의 결과를 지우지 않는다.
+    if (token !== starToken) return
+    analyzeError.value = parseError(error).message
+    toast.error(analyzeError.value)
+  } finally {
+    if (token === starToken) analyzing.value = false
+  }
+}
+
+// 수정을 시작하면 이전 오류를 지운다. 수정한 뒤에는 확인 없이 다시 분석하지 못하게 한다.
+watch(starEditing, () => {
+  starErrors.value = {}
+  analyzeError.value = ''
+})
+
+async function onSaveAnalysis(payload) {
+  starSaving.value = true
+  starErrors.value = {}
+  try {
+    const { data } = await updateAnalysis(experience.value.id, payload)
+    analysis.value = data
+    starEditing.value = false
+    toast.success('분석 결과를 수정했어요.')
+  } catch (error) {
+    const parsed = parseError(error)
+    starErrors.value = parsed.fields
+    toast.error(parsed.message)
+  } finally {
+    starSaving.value = false
+  }
+}
 
 async function onUpdate(payload) {
   busy.value = true
@@ -75,7 +159,7 @@ async function onDelete() {
   <LoadingSkeleton v-if="loading" class="mt-3" />
 
   <div v-else-if="experience" class="row g-4 mt-1">
-    <section class="col-lg-7">
+    <section class="col-lg-5">
       <div class="panel">
         <template v-if="!editing">
           <span class="chip">{{ labelOf('category', experience.category) }}</span>
@@ -127,13 +211,20 @@ async function onDelete() {
       </div>
     </section>
 
-    <section class="col-lg-5">
-      <div class="panel star-panel">
-        <h2 class="h6 fw-bold">AI STAR 분석</h2>
-        <p class="text-muted-cz small mb-0">
-          STAR 분석(F03)은 GMS 연동 후 연결돼요. 지금은 경험 내용을 충분히 적어 두세요.
-        </p>
-      </div>
+    <section class="col-lg-7">
+      <StarResultCard
+        v-model:editing="starEditing"
+        :analysis="analysis"
+        :loading="starLoading"
+        :load-error="starLoadError"
+        :analyzing="analyzing"
+        :analyze-error="analyzeError"
+        :saving="starSaving"
+        :errors="starErrors"
+        @reload="loadAnalysis"
+        @analyze="onAnalyze"
+        @save="onSaveAnalysis"
+      />
     </section>
   </div>
 
@@ -150,8 +241,5 @@ async function onDelete() {
 <style scoped>
 .pre-line {
   white-space: pre-line;
-}
-.star-panel {
-  background: var(--cz-soft);
 }
 </style>
