@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createStrategyReport, fetchStrategyReports } from '@/api/insights'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PageBanner from '@/components/common/PageBanner.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
@@ -63,6 +64,7 @@ onMounted(() => load())
     <button type="button" class="btn btn-dark" :disabled="generating" @click="generate">
       {{ generating ? '리포트 생성 중…' : '리포트 생성' }}
     </button>
+    <template #art><FolderArt item="letter" /></template>
   </PageBanner>
 
   <p v-if="generateError" class="alert alert-danger" role="alert">{{ generateError }}</p>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchDashboard } from '@/api/insights'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PageBanner from '@/components/common/PageBanner.vue'
 import { APPLICATION_STATUS, STAGE, labelOf } from '@/utils/constants'
@@ -81,13 +82,18 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <PageBanner title="취업 활동 대시보드" tone="green">
+  <PageBanner
+    title="취업 활동 대시보드"
+    description="지원 현황과 전형 결과를 한눈에 확인해요."
+    tone="green"
+  >
     <div class="d-flex flex-wrap gap-2">
       <RouterLink class="btn btn-outline-dark" :to="{ name: 'applications' }">
         지원 관리 열기
       </RouterLink>
       <RouterLink class="btn btn-dark" :to="{ name: 'reports' }">AI 전략 리포트</RouterLink>
     </div>
+    <template #art><FolderArt item="chart" /></template>
   </PageBanner>
 
   <LoadingSkeleton v-if="loading" />

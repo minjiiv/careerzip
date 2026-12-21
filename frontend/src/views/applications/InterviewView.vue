@@ -5,6 +5,7 @@ import { fetchApplication } from '@/api/applications'
 import InterviewNotes from '@/components/applications/InterviewNotes.vue'
 import InterviewQuestions from '@/components/applications/InterviewQuestions.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PageBanner from '@/components/common/PageBanner.vue'
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
@@ -42,10 +43,13 @@ watch(
 <template>
   <PageBanner
     title="면접 준비·복기"
+    description="예상 질문으로 연습하고, 본 면접을 기록해 다음을 준비해요."
     :back-to="`/applications/${route.params.id}`"
     :back-label="application ? `${application.company} · ${application.role}` : '지원 상세'"
     tone="blue"
-  />
+  >
+    <template #art><FolderArt item="chat" /></template>
+  </PageBanner>
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">{{ error }}</div>
   <div v-else-if="application" :key="application.id" class="row g-3">
