@@ -113,6 +113,7 @@ async function onLogout() {
   padding-bottom: 0.75rem;
 }
 .logo {
+  font-family: var(--cz-title-font);
   display: flex;
   align-items: center;
   gap: 0.6rem;

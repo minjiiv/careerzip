@@ -1,4 +1,32 @@
+/* 나눔스퀘어라운드: 굵기마다 파일이 따로 있어 한 글꼴로 묶는다. */
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 800 900;
+  font-display: swap;
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2')
+    format('woff2');
+}
+
 :root {
+  /* 제목·D-day처럼 크게 보이는 글자에만 쓴다. */
+  --cz-title-font: 'Jua', 'NanumSquareRound', 'Malgun Gothic', sans-serif;
+
   --cz-bg: #fffcf8;
   --cz-ink: #2e2320;
   --cz-muted: #6d655f;
@@ -40,8 +68,7 @@
 body {
   color: var(--cz-ink);
   font-family:
-    'Pretendard Variable',
-    'Pretendard',
+    'NanumSquareRound',
     'Apple SD Gothic Neo',
     'Noto Sans KR',
     'Malgun Gothic',
@@ -49,7 +76,16 @@ body {
     -apple-system,
     sans-serif;
   letter-spacing: -0.01em;
+  /* 주아는 굵기가 하나뿐이라 브라우저가 억지로 굵게 만들면 뭉개진다. */
+  font-synthesis: none;
   word-break: keep-all;
+}
+
+h1,
+h2,
+h3,
+.modal-title {
+  font-family: var(--cz-title-font);
 }
 
 a {

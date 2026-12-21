@@ -78,6 +78,7 @@ const GUIDES = [
   width: min(230px, 48vw);
 }
 .brand {
+  font-family: var(--cz-title-font);
   margin: 0.5rem 0;
   color: var(--cz-primary);
   font-size: 1.25rem;

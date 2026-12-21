@@ -49,6 +49,7 @@ const fullLabel = (month) => `${month.slice(0, 4)}ë…„ ${Number(month.slice(5))}ì
 
 <style scoped>
 .month {
+  font-family: var(--cz-title-font);
   padding: 0.25rem 0.5rem;
   border: 0;
   border-radius: 0.6rem;
