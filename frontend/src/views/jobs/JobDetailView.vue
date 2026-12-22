@@ -9,6 +9,7 @@ import { parseError } from '@/utils/errors'
 import { dDay, deadlineTone, formatDate } from '@/utils/date'
 import { httpUrl } from '@/utils/urls'
 import ApplicationForm from '@/components/applications/ApplicationForm.vue'
+import JobBookmarkButton from '@/components/jobs/JobBookmarkButton.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PageBanner from '@/components/common/PageBanner.vue'
 
@@ -19,7 +20,10 @@ const toast = useToastStore()
 const job = ref(null)
 const loading = ref(true)
 const error = ref('')
-const adding = ref(false)
+const adding = computed(() => route.query.apply === '1')
+const fromSaved = computed(() => route.query.saved === '1')
+const backTo = computed(() => (fromSaved.value ? '/jobs?saved=1' : '/jobs'))
+const backLabel = computed(() => (fromSaved.value ? '관심 공고' : '채용공고'))
 const busy = ref(false)
 const errors = ref({})
 const sourceUrl = computed(() => httpUrl(job.value?.source_url))
@@ -38,7 +42,7 @@ async function load() {
   loading.value = true
   error.value = ''
   job.value = null
-  adding.value = false
+  errors.value = {}
   try {
     const { data } = await fetchJobPosting(route.params.id)
     if (current === requestId) job.value = data
@@ -49,6 +53,11 @@ async function load() {
   }
 }
 watch(() => route.params.id, load, { immediate: true })
+
+function setAdding(open) {
+  errors.value = {}
+  return router.replace({ query: { ...route.query, apply: open ? '1' : undefined } })
+}
 
 async function addApplication(payload) {
   busy.value = true
@@ -70,7 +79,7 @@ async function addApplication(payload) {
 <template>
   <LoadingSkeleton v-if="loading" />
   <template v-else-if="error">
-    <RouterLink to="/jobs" class="back-link">← 채용공고</RouterLink>
+    <RouterLink :to="backTo" class="back-link">← {{ backLabel }}</RouterLink>
     <div class="panel mt-3" role="alert">
       <p>{{ error }}</p>
       <button class="btn btn-outline-dark" @click="load">다시 시도</button>
@@ -80,8 +89,8 @@ async function addApplication(payload) {
     <PageBanner
       :title="job.title"
       :tone="job.status === 'closed' ? 'gray' : deadlineTone(job.deadline)"
-      back-to="/jobs"
-      back-label="채용공고"
+      :back-to="backTo"
+      :back-label="backLabel"
     >
       <template #eyebrow
         ><strong>{{ job.organization }}</strong></template
@@ -101,7 +110,7 @@ async function addApplication(payload) {
         <button
           v-if="auth.isLoggedIn && !adding"
           class="btn btn-dark btn-lg"
-          @click="adding = true"
+          @click="setAdding(true)"
         >
           지원 관리에 추가
         </button>
@@ -111,6 +120,11 @@ async function addApplication(payload) {
           class="btn btn-dark btn-lg"
           >로그인 후 지원 관리에 추가</RouterLink
         >
+        <JobBookmarkButton
+          :job-id="job.id"
+          :bookmarked="job.is_bookmarked"
+          @change="job.is_bookmarked = $event"
+        />
       </div>
     </PageBanner>
 
@@ -126,7 +140,7 @@ async function addApplication(payload) {
         :busy="busy"
         :errors="errors"
         @submit="addApplication"
-        @cancel="adding = false"
+        @cancel="setAdding(false)"
       />
     </section>
 

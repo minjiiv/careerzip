@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from experiences.models import Experience, ExperienceAnalysis
-from .models import JobPosting
+from .models import JobBookmark, JobPosting
 
 
 class PostingAPITests(APITestCase):
@@ -140,6 +140,39 @@ class PostingAPITests(APITestCase):
             ("post", "/api/v1/job-posting-recommendations/"),
         ):
             self.assertEqual(getattr(self.client, method)(url, {}, format="json").status_code, 405)
+
+    def test_bookmarks_are_private_idempotent_and_combine_with_listing_filters(self):
+        list_url = "/api/v1/job-postings/"
+        detail_url = f"{list_url}{self.active.pk}/"
+        bookmark_url = f"{detail_url}bookmark/"
+        self.assertEqual(self.client.get(list_url, {"saved": 1}).status_code, 403)
+        self.assertEqual(self.client.put(bookmark_url).status_code, 403)
+        self.assertEqual(self.client.delete(bookmark_url).status_code, 403)
+        self.assertFalse(self.client.get(detail_url).data["is_bookmarked"])
+
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.put(bookmark_url).data, {"is_bookmarked": True})
+        self.assertEqual(self.client.put(bookmark_url).data, {"is_bookmarked": True})
+        self.assertEqual(JobBookmark.objects.filter(owner=self.owner).count(), 1)
+        self.assertEqual(self.client.put(f"{list_url}999999/bookmark/").status_code, 404)
+        self.assertTrue(self.client.get(detail_url).data["is_bookmarked"])
+        saved = self.listing(saved=1, status="open", region="부산", search="Python")
+        self.assertEqual([job["id"] for job in saved["results"]], [self.active.pk])
+        self.assertTrue(saved["results"][0]["is_bookmarked"])
+        self.assertEqual(self.listing(saved=1, status="closed")["count"], 0)
+
+        self.client.force_authenticate(self.other)
+        self.assertFalse(self.client.get(detail_url).data["is_bookmarked"])
+        self.assertEqual(self.listing(saved=1)["count"], 0)
+        self.assertEqual(self.client.delete(bookmark_url).data, {"is_bookmarked": False})
+        self.assertTrue(JobBookmark.objects.filter(owner=self.owner, job_posting=self.active).exists())
+        self.assertEqual(self.client.put(bookmark_url).data, {"is_bookmarked": True})
+
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.delete(bookmark_url).data, {"is_bookmarked": False})
+        self.assertEqual(self.client.delete(bookmark_url).data, {"is_bookmarked": False})
+        self.assertEqual(self.listing(saved=1)["count"], 0)
+        self.assertTrue(JobBookmark.objects.filter(owner=self.other, job_posting=self.active).exists())
 
     def test_profile_empty_and_no_candidates_are_different_states(self):
         self.assertEqual(self.recommend(), {"results": [], "needs_profile": True})
