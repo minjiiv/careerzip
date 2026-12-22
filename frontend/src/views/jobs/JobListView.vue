@@ -6,6 +6,7 @@ import { useJobRecommendations } from '@/composables/useJobRecommendations'
 import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
 import { formatDate } from '@/utils/date'
+import { jobStatusLabels as statusLabels, jobCountdown, jobTone } from '@/utils/jobStatus'
 import JobBookmarkButton from '@/components/jobs/JobBookmarkButton.vue'
 import RecommendationList from '@/components/jobs/RecommendationList.vue'
 import FolderArt from '@/components/common/FolderArt.vue'
@@ -25,12 +26,6 @@ const defaults = {
   job_category: '',
   saved: '',
   page: '1',
-}
-const statusLabels = {
-  upcoming: '접수 예정',
-  open: '접수 중',
-  closed: '마감',
-  unknown: '상태 미상',
 }
 const regions = [
   '서울',
@@ -92,20 +87,6 @@ function resetFilters() {
   else apply(next)
 }
 const asOf = ref(null)
-function daysRemaining(job) {
-  if (!asOf.value || !job.deadline) return null
-  return Math.round((Date.parse(job.deadline) - Date.parse(asOf.value)) / 86400000)
-}
-function countdown(job) {
-  if (job.status !== 'open') return statusLabels[job.status] || statusLabels.unknown
-  const days = daysRemaining(job)
-  return days === null || days < 0 ? statusLabels.open : days === 0 ? 'D-Day' : `D-${days}`
-}
-function jobTone(job) {
-  if (job.status !== 'open') return job.status === 'upcoming' ? 'yellow' : 'gray'
-  const days = daysRemaining(job)
-  return days === null || days < 0 ? 'gray' : days <= 3 ? 'pink' : days <= 7 ? 'yellow' : 'green'
-}
 const {
   results,
   needsProfile,
@@ -396,11 +377,15 @@ watch(
   <EmptyState v-else-if="!items.length" message="등록된 채용공고가 없어요." />
   <template v-else>
     <div class="card-grid">
-      <article v-for="job in items" :key="job.id" :class="['job lift', `tone-${jobTone(job)}`]">
+      <article
+        v-for="job in items"
+        :key="job.id"
+        :class="['job lift', `tone-${jobTone(job, asOf)}`]"
+      >
         <div class="job-top">
           <span class="organization">{{ job.organization }}</span>
           <span class="d-day">
-            {{ countdown(job) }}
+            {{ jobCountdown(job, asOf) }}
           </span>
         </div>
         <h3 class="h5 mb-3">
@@ -408,7 +393,7 @@ watch(
             :to="{
               name: 'job-detail',
               params: { id: job.id },
-              query: savedOnly ? { saved: '1' } : {},
+              query: { returnTo: route.fullPath, ...(savedOnly ? { saved: '1' } : {}) },
             }"
             class="title-link stretched-link"
           >
@@ -429,7 +414,7 @@ watch(
               :to="{
                 name: 'job-detail',
                 params: { id: job.id },
-                query: { saved: '1', apply: '1' },
+                query: { saved: '1', apply: '1', returnTo: route.fullPath },
               }"
               class="btn btn-outline-dark btn-sm position-relative z-2"
             >

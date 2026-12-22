@@ -6,7 +6,7 @@ import { useQuerySync } from '@/composables/useQuerySync'
 import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
 import { formatDateTime } from '@/utils/date'
-import { postCategoryLabel, postCategoryTone } from '@/utils/community'
+import { POST_CATEGORY, postCategoryLabel, postCategoryTone } from '@/utils/community'
 import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PageBanner from '@/components/common/PageBanner.vue'
@@ -15,7 +15,7 @@ import PaginationBar from '@/components/common/PaginationBar.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
-const { state: filters, apply } = useQuerySync({ q: '', page: '1' })
+const { state: filters, apply } = useQuerySync({ q: '', category: '', page: '1' })
 const searchText = ref(filters.q)
 const items = ref([])
 const count = ref(0)
@@ -29,7 +29,11 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const { data } = await fetchPosts({ q: filters.q || undefined, page: filters.page })
+    const { data } = await fetchPosts({
+      q: filters.q || undefined,
+      category: filters.category || undefined,
+      page: filters.page,
+    })
     if (current !== requestId) return
     items.value = data.results
     count.value = data.count
@@ -57,17 +61,40 @@ watch(
     description="취업 정보와 후기를 나누고, 궁금한 걸 물어봐요."
     tone="blue"
   >
-    <RouterLink v-if="auth.isLoggedIn" to="/community/new" class="btn btn-dark btn-lg"
+    <RouterLink
+      v-if="auth.isLoggedIn"
+      :to="{ name: 'post-create', query: { returnTo: route.fullPath } }"
+      class="btn btn-dark btn-lg"
       >글쓰기</RouterLink
     >
     <RouterLink
       v-else
-      :to="{ name: 'login', query: { redirect: '/community/new' } }"
+      :to="{
+        name: 'login',
+        query: { redirect: `/community/new?returnTo=${encodeURIComponent(route.fullPath)}` },
+      }"
       class="btn btn-dark btn-lg"
       >로그인 후 글쓰기</RouterLink
     >
     <template #art><FolderArt item="chat" /></template>
   </PageBanner>
+  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="게시글 분류">
+    <RouterLink
+      v-for="category in [{ value: '', label: '전체' }, ...POST_CATEGORY]"
+      :key="category.value"
+      :to="{
+        name: 'posts',
+        query: {
+          ...(filters.q ? { q: filters.q } : {}),
+          ...(category.value ? { category: category.value } : {}),
+        },
+      }"
+      class="btn btn-sm"
+      :class="filters.category === category.value ? 'btn-dark' : 'btn-outline-dark'"
+      :aria-current="filters.category === category.value ? 'page' : undefined"
+      >{{ category.label }}</RouterLink
+    >
+  </nav>
   <form
     class="d-flex gap-2 mb-4"
     role="search"
@@ -88,10 +115,10 @@ watch(
     <button class="btn btn-outline-dark" @click="load">다시 시도</button>
   </div>
   <EmptyState
-    v-else-if="!items.length && filters.q"
+    v-else-if="!items.length && (filters.q || filters.category)"
     message="조건에 맞는 게시글이 없어요."
-    action-label="검색 초기화"
-    @action="apply({ q: '', page: '1' })"
+    action-label="조건 초기화"
+    @action="apply({ q: '', category: '', page: '1' })"
   />
   <EmptyState v-else-if="!items.length" message="아직 게시글이 없어요. 첫 이야기를 나눠 보세요." />
   <template v-else>
@@ -103,12 +130,19 @@ watch(
       >
         <span class="tone-badge">{{ postCategoryLabel(post.category) }}</span>
         <h2 class="h5 my-3">
-          <RouterLink :to="`/community/${post.id}`" class="title-link stretched-link">{{
-            post.title
-          }}</RouterLink>
+          <RouterLink
+            :to="{
+              name: 'post-detail',
+              params: { id: post.id },
+              query: { returnTo: route.fullPath },
+            }"
+            class="title-link stretched-link"
+            >{{ post.title }}</RouterLink
+          >
         </h2>
         <p class="small text-muted-cz mt-auto mb-0">
           {{ post.author.username }} · {{ formatDateTime(post.created_at) }}
+          <span class="d-block mt-1">댓글 {{ post.comment_count ?? 0 }}개</span>
         </p>
       </li>
     </ul>

@@ -263,6 +263,95 @@ class JobFilterUITests(LiveServerTestCase):
             page.get_by_role("button", name="다시 시도", exact=True).click()
             expect(page.get_by_role("link", name="예정 공고", exact=True)).to_be_visible()
 
+    def test_detail_status_calendar_return_filters_and_existing_application(self):
+        from applications.models import Application
+
+        owner = get_user_model().objects.create_user(username="detail-owner", password="CareerZip!2026-long")
+        posting = JobPosting.objects.get(provider_id="0", source="filter-ui")
+        application = Application.objects.create(owner=owner, job_posting=posting, company="기관", role="개발")
+        status_jobs = [(JobPosting.objects.get(provider_id=identifier, source="filter-ui").pk, label)
+                       for identifier, label in (("future", "접수 예정"), ("unknown", "상태 미상"), ("closed", "마감"))]
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = self.open_page(browser, {"status": "open", "region": "부산", "page": "2"},
+                                  timezone_id="America/Los_Angeles", viewport={"width": 375, "height": 812})
+            listing_url = page.url
+            page.locator(".job").first.get_by_role("link").first.click()
+            expect(page.locator(".big-day")).to_have_text("D-5")
+            page.reload()
+            page.get_by_role("link", name="← 채용공고", exact=True).click()
+            expect(page).to_have_url(listing_url)
+            expect(page.locator(".job")).to_have_count(5)
+            for job_id, label in status_jobs:
+                page.goto(self.base + f"/jobs/{job_id}")
+                expect(page.locator(".big-day")).to_have_text(label)
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
+            # The API calendar controls the countdown even when the browser clock is far away.
+            page.clock.install(time=2_524_608_000_000)
+            page.goto(self.base + f"/jobs/{posting.pk}")
+            expect(page.locator(".big-day")).to_have_text("D-5")
+            page.get_by_role("link", name="로그인 후 지원 관리에 추가", exact=True).click()
+            page.locator("#login-username").fill(owner.username)
+            page.locator("#login-password").fill("CareerZip!2026-long")
+            page.get_by_role("button", name="로그인", exact=True).click()
+            record = page.get_by_role("link", name="지원 기록 보기", exact=True)
+            expect(record).to_have_attribute("href", f"/applications/{application.pk}")
+            expect(page.get_by_role("heading", name="지원 정보 확인", exact=True)).to_have_count(0)
+            page.get_by_role("button", name="추가 등록", exact=True).click()
+            expect(page.get_by_text("이미 지원 관리에 등록한 공고예요.", exact=False)).to_be_visible()
+            self.assertEqual(page.request.get(self.base + "/api/v1/applications/").json()["count"], 1)
+            page.get_by_role("button", name="등록", exact=True).click()
+            expect(page).to_have_url(re.compile(r"/applications/\d+$"))
+            self.assertEqual(page.request.get(self.base + "/api/v1/applications/").json()["count"], 2)
+
+    def test_community_category_counts_return_and_unsaved_post_guard(self):
+        from community.models import Comment, Post
+
+        owner = get_user_model().objects.create_user(username="post-owner", password="CareerZip!2026-long")
+        for index in range(21):
+            Post.objects.create(author=owner, title=f"분류 질문 {index}", category="question", body="본문")
+        Post.objects.create(author=owner, title="분류 후기", category="review", body="본문")
+        post = Post.objects.filter(category="question").order_by("-id").last()
+        Comment.objects.create(post=post, author=owner, body="댓글")
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page(viewport={"width": 375, "height": 812})
+            page.goto(self.base + "/community?" + urlencode({"q": "분류"}))
+            page.get_by_role("navigation", name="게시글 분류").get_by_role("link", name="질문", exact=True).click()
+            expect(page.locator(".post-item")).to_have_count(20)
+            page.get_by_role("button", name="다음", exact=True).click()
+            expect(page.locator(".post-item")).to_have_count(1)
+            expect(page.locator(".post-item")).to_contain_text("댓글 1개")
+            listing_url = page.url
+            page.locator(".post-item").get_by_role("link").click()
+            expect(page.get_by_role("heading", name=post.title, level=1, exact=True)).to_be_visible()
+            page.reload()
+            expect(page.get_by_role("heading", name=post.title, level=1, exact=True)).to_be_visible()
+            page.get_by_role("link", name="← 커뮤니티", exact=True).click()
+            expect(page).to_have_url(listing_url)
+            page.get_by_role("link", name="로그인 후 글쓰기", exact=True).click()
+            page.locator("#login-username").fill(owner.username)
+            page.locator("#login-password").fill("CareerZip!2026-long")
+            page.get_by_role("button", name="로그인", exact=True).click()
+            page.locator("#post-title").fill("저장 전 제목")
+            page.locator("#post-body").fill("저장 전 본문")
+            page.get_by_role("button", name="취소", exact=True).click()
+            modal = page.get_by_role("dialog")
+            expect(modal).to_be_visible()
+            modal.get_by_role("button", name="취소", exact=True).click()
+            expect(page.locator("#post-body")).to_have_value("저장 전 본문")
+            page.get_by_role("button", name="게시글 저장", exact=True).click()
+            expect(page.get_by_role("heading", name="저장 전 제목", exact=True)).to_be_visible()
+            expect(modal).to_have_count(0)
+            page.get_by_role("link", name="게시글 수정", exact=True).click()
+            page.locator("#post-body").fill("버릴 수정 내용")
+            # Native refresh confirmation is also registered while dirty.
+            self.assertFalse(page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable: true}))"))
+            page.get_by_role("button", name="취소", exact=True).click()
+            modal.get_by_role("button", name="저장하지 않고 이동", exact=True).click()
+            expect(page.get_by_text("저장 전 본문", exact=True)).to_be_visible()
+            page.get_by_role("link", name="← 커뮤니티", exact=True).click()
+            expect(page).to_have_url(listing_url)
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
+
     def test_pending_sync_preserves_conditions_detail_and_empty_database(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             page = browser.new_page()
@@ -283,7 +372,7 @@ class JobFilterUITests(LiveServerTestCase):
                              {"status": ["upcoming"], "region": ["서울"], "page": ["1"]})
             expect(page.get_by_text("잡알리오 갱신 완료", exact=True)).to_be_visible()
             page.get_by_role("link", name="예정 공고", exact=True).click()
-            expect(page).to_have_url(re.compile(r"/jobs/\d+$"))
+            expect(page).to_have_url(re.compile(r"/jobs/\d+\?returnTo="))
             expect(page.get_by_role("heading", name="예정 공고", level=1, exact=True)).to_be_visible()
             page.go_back()
             expect(page).to_have_url(self.base + "/jobs?status=upcoming&region=" + "%EC%84%9C%EC%9A%B8")

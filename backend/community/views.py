@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
@@ -14,9 +14,11 @@ class PostViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        queryset = Post.objects.select_related("author").order_by("-created_at", "-id")
+        queryset = Post.objects.select_related("author").annotate(comment_count=Count("comments")).order_by("-created_at", "-id")
         if self.action == "list" and (query := self.request.query_params.get("q", "").strip()):
             queryset = queryset.filter(Q(title__icontains=query) | Q(body__icontains=query))
+        if self.action == "list" and (category := self.request.query_params.get("category", "").strip()):
+            queryset = queryset.filter(category=category)
         return queryset
 
     def perform_create(self, serializer):

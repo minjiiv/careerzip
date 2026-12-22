@@ -42,6 +42,25 @@ class PostingAPITests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         return response.data
 
+    def test_detail_calendar_and_existing_application_are_owner_scoped(self):
+        from applications.models import Application
+
+        other = Application.objects.create(owner=self.other, job_posting=self.active, company="Other", role="Dev")
+        url = f"/api/v1/job-postings/{self.active.pk}/"
+        anonymous = self.client.get(url)
+        self.assertEqual(anonymous.data["as_of"], self.today)
+        self.assertIsNone(anonymous.data["application_id"])
+        self.client.force_authenticate(self.owner)
+        self.assertIsNone(self.client.get(url).data["application_id"])
+        own = Application.objects.create(owner=self.owner, job_posting=self.active, company="Own", role="Dev")
+        latest = Application.objects.create(owner=self.owner, job_posting=self.active, company="Own again", role="Dev")
+        self.assertEqual(self.client.get(url).data["application_id"], latest.pk)
+        self.assertEqual(self.listing(search="백엔드")["results"][0]["application_id"], latest.pk)
+        latest.delete()
+        self.assertEqual(self.client.get(url).data["application_id"], own.pk)
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.get(url).data["application_id"], other.pk)
+
     def recommend(self):
         self.client.force_authenticate(self.owner)
         response = self.client.get("/api/v1/job-posting-recommendations/")
