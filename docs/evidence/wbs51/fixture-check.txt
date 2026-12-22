@@ -1,0 +1,57 @@
+Found 10 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, rest_framework, staticfiles
+  Apply all migrations: accounts, admin, applications, auth, careers, community, contenttypes, experiences, insights, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying accounts.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying experiences.0001_initial... OK
+  Applying experiences.0002_experienceanalysis... OK
+  Applying careers.0001_initial... OK
+  Applying applications.0001_initial... OK
+  Applying applications.0002_essay_essayexperience_essay_experiences_and_more... OK
+  Applying applications.0003_interview_note... OK
+  Applying applications.0004_interview_question_set... OK
+  Applying careers.0002_daily_job_posting_sync... OK
+  Applying careers.0003_posting_refresh_attempt_time... OK
+  Applying community.0001_initial... OK
+  Applying insights.0001_initial... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+test_actual_fixture_search_detail_status_and_filters (careers.test_fixtures.EmptyDatabaseFixtureTests.test_actual_fixture_search_detail_status_and_filters) ... ok
+test_fixture_load_reload_and_all_pages_have_529_unique_original_records (careers.test_fixtures.EmptyDatabaseFixtureTests.test_fixture_load_reload_and_all_pages_have_529_unique_original_records) ... ok
+test_recommendations_use_actual_fixture_and_only_date_open_records (careers.test_fixtures.EmptyDatabaseFixtureTests.test_recommendations_use_actual_fixture_and_only_date_open_records) ... ok
+test_fixture_load_and_public_reads_on_empty_database_and_reload (community.tests.CommunityFixtureTests.test_fixture_load_and_public_reads_on_empty_database_and_reload) ... ok
+test_committed_fixture_and_report_reproduce_exactly_from_preserved_snapshot (careers.test_fixtures.FixtureBuilderTests.test_committed_fixture_and_report_reproduce_exactly_from_preserved_snapshot) ... ok
+test_conservative_grouping_keeps_lowest_original_id_and_ignores_other_sources (careers.test_fixtures.FixtureBuilderTests.test_conservative_grouping_keeps_lowest_original_id_and_ignores_other_sources) ... ok
+test_failed_command_preserves_existing_files_and_protects_input_path (careers.test_fixtures.FixtureBuilderTests.test_failed_command_preserves_existing_files_and_protects_input_path) ... ok
+test_invalid_values_and_credential_urls_are_rejected_without_outputting_values (careers.test_fixtures.FixtureBuilderTests.test_invalid_values_and_credential_urls_are_rejected_without_outputting_values) ... ok
+test_lf_and_crlf_inputs_have_identical_fixture_and_report_hashes (careers.test_fixtures.FixtureBuilderTests.test_lf_and_crlf_inputs_have_identical_fixture_and_report_hashes) ... ok
+test_repeated_ids_and_too_few_conservative_groups_are_rejected (careers.test_fixtures.FixtureBuilderTests.test_repeated_ids_and_too_few_conservative_groups_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.589s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

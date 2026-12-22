@@ -1,0 +1,77 @@
+{
+  "captured_on": "2026-12-22",
+  "head": "efb5bd97663202346c88c09dcddfaf7351e63ba6",
+  "fixture_count": 529,
+  "personal_data": "synthetic temporary records",
+  "AI": "seeded/mocked, no live GMS request",
+  "job_recommendations": "real Django scoring and unchanged ALIO fixture; no mocked recommendation response",
+  "database": "temporary SQLite",
+  "ports": "dynamically allocated",
+  "screenshots": [
+    {
+      "file": "01-start.png",
+      "route": "/start"
+    },
+    {
+      "file": "02-jobs-public.png",
+      "route": "/jobs"
+    },
+    {
+      "file": "03-job-filters.png",
+      "route": "/jobs?status=open&region=서울"
+    },
+    {
+      "file": "16-job-recommendations.png",
+      "route": "/jobs"
+    },
+    {
+      "file": "04-profile.png",
+      "route": "/profile"
+    },
+    {
+      "file": "05-experiences.png",
+      "route": "/experiences"
+    },
+    {
+      "file": "06-star.png",
+      "route": "/experiences/1"
+    },
+    {
+      "file": "07-applications.png",
+      "route": "/applications"
+    },
+    {
+      "file": "08-calendar.png",
+      "route": "/applications?view=calendar"
+    },
+    {
+      "file": "09-essays.png",
+      "route": "/applications/1/essays"
+    },
+    {
+      "file": "15-essay-ai.png",
+      "route": "/applications/1/essays",
+      "AI": "mocked generate_json; real Django views and validators"
+    },
+    {
+      "file": "10-community.png",
+      "route": "/community"
+    },
+    {
+      "file": "11-dashboard.png",
+      "route": "/dashboard"
+    },
+    {
+      "file": "12-reports.png",
+      "route": "/reports"
+    },
+    {
+      "file": "13-interview.png",
+      "route": "/applications/1/interview"
+    },
+    {
+      "file": "14-git-history.png",
+      "source": "actual local git log, not GitLab UI"
+    }
+  ]
+}

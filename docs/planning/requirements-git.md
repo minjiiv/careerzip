@@ -33,13 +33,15 @@ F03·F04는 Career.zip 팀 자체 필수 기능이며, GMS 연동은 공식 명�
 | NF05 | 페이지 다양성 | 공식 NF1304 대응. 프로필, 경험 목록, 지원 목록, 채용공고 목록, 게시판 목록 등 실제 URL과 페이지를 최소 5개 구성하고 브라우저에서 각각 접근 검증 |
 
 ## 4. GitLab 협업 규칙 (팀 확인 필요)
-- 저장소: `12-pjt`, 담당 강사 Maintainer. 기존 저장소의 기본 브랜치는 `master`(`origin/HEAD` 기준)다. 기획서에는 `main`으로 표기되어 있어, 이름 변경 여부와 대표 계정·팀장·강사 권한은 팀에서 확인한다.
+- 저장소: `13-pjt`(`https://lab.ssafy.com/rlathwjd4744/13-pjt.git`), 기본 브랜치는 `master`다. 초기 `12-pjt` 표기는 2026-12-22 원격 주소 기준으로 정정했다. 대표 계정·팀장·담당 강사 Maintainer 권한과 리뷰 승인은 GitLab에서 별도 확인한다.
 - master은 검증된 코드만 유지한다. master 직접 push 대신 최신 master에서 작업 브랜치를 만들어 MR로 병합한다.
 - 브랜치: `feature/<기능명>` 또는 `fix/<이슈명>`. 예: `feature/auth`, `feature/experience-api`, `feature/job-recommendation`, `feature/experience-ui`, `fix/csrf`.
 - 커밋: 검증 가능한 기능 단위로 작성. `feat: 경험 등록 API 구현`, `fix: 소유권 검증 오류 수정`. 문서 전용 `docs: ERD 작성` 사용은 제안.
 - MR: 변경 목적, 변경 파일/기능, 테스트 결과, API/모델 변경 사항을 기록. 팀원 1명 리뷰 후 병합. 공통 파일(models, settings, router, axios 설정 등) 수정 전 공유.
 - 충돌: 최신 master 반영 → 충돌 파일과 양측 수정 목적 확인 → 해당 작성자와 해결 → 테스트 → MR에 원인/해결 내용 기록. 무조건 상대 변경을 덮어쓰지 않는다.
 - 종료 시 README에 초기 규칙, 실제 브랜치별 용도, GitLab 커밋 스크린샷, 규칙 준수 여부 기록. 실제 증빙은 구현 및 협업 이후 추가.
+
+2026-12-22 실제 적용 이력과 확인 한계는 [Git 협업 기록](../submission/git-collaboration.md)에 정리했다. 아래 체크리스트는 초기 팀 합의용 기록이며 완료 표시를 일괄 변경하지 않았다.
 
 ### 기본 작업 예시
 ```bash
