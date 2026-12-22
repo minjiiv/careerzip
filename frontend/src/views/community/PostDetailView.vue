@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   fetchPost,
@@ -14,6 +14,7 @@ import { useToastStore } from '@/stores/toast'
 import { useQuerySync } from '@/composables/useQuerySync'
 import { canEdit, canDelete, postCategoryLabel, postCategoryTone } from '@/utils/community'
 import { formatDateTime } from '@/utils/date'
+import { listReturn } from '@/utils/listReturn'
 import { parseError } from '@/utils/errors'
 import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
@@ -27,7 +28,8 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToastStore()
-const { state: filters, apply } = useQuerySync({ comment_page: '1' })
+const { state: filters, apply } = useQuerySync({ comment_page: '1', returnTo: '' })
+const backTo = computed(() => listReturn(route.query.returnTo, '/community'))
 const post = ref(null)
 const comments = ref([])
 const count = ref(0)
@@ -73,7 +75,7 @@ async function removePost() {
   try {
     await deletePost(post.value.id)
     toast.success('게시글을 삭제했어요.')
-    router.replace({ name: 'posts' })
+    router.replace(backTo.value)
   } catch (cause) {
     toast.error(parseError(cause).message)
   } finally {
@@ -140,7 +142,7 @@ async function removeComment() {
 <template>
   <LoadingSkeleton v-if="loading" />
   <template v-else-if="error">
-    <RouterLink to="/community" class="back-link">← 커뮤니티</RouterLink>
+    <RouterLink :to="backTo" class="back-link">← 커뮤니티</RouterLink>
     <div class="panel mt-3" role="alert">
       <p>{{ error }}</p>
       <button class="btn btn-outline-dark" @click="load">다시 시도</button>
@@ -152,7 +154,7 @@ async function removeComment() {
         :title="post.title"
         :description="`${post.author.username} · ${formatDateTime(post.created_at)}`"
         :tone="postCategoryTone(post.category)"
-        back-to="/community"
+        :back-to="backTo"
         back-label="커뮤니티"
       >
         <template #eyebrow>
@@ -165,7 +167,7 @@ async function removeComment() {
         <div class="d-flex gap-2">
           <RouterLink
             v-if="canEdit(post, auth.user)"
-            :to="`/community/${post.id}/edit`"
+            :to="{ name: 'post-edit', params: { id: post.id }, query: { returnTo: backTo } }"
             class="btn btn-outline-dark btn-sm"
             >게시글 수정</RouterLink
           >

@@ -13,10 +13,11 @@ class PublicAuthorSerializer(serializers.ModelSerializer):
 
 class PostSerializer(serializers.ModelSerializer):
     author = PublicAuthorSerializer(read_only=True)
+    comment_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Post
-        fields = ("id", "title", "category", "body", "author", "created_at")
+        fields = ("id", "title", "category", "body", "author", "created_at", "comment_count")
         read_only_fields = ("id", "created_at")
 
 

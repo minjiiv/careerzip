@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { POST_CATEGORY } from '@/utils/community'
 
 const props = defineProps({
@@ -7,12 +7,14 @@ const props = defineProps({
   errors: { type: Object, default: () => ({}) },
   busy: { type: Boolean, default: false },
 })
-defineEmits(['submit', 'cancel'])
+const emit = defineEmits(['submit', 'cancel', 'dirty'])
 const form = reactive({
   title: props.initial?.title ?? '',
   category: props.initial?.category ?? 'information',
   body: props.initial?.body ?? '',
 })
+const initialSnapshot = JSON.stringify(form)
+watch(form, () => emit('dirty', JSON.stringify(form) !== initialSnapshot), { immediate: true })
 </script>
 
 <template>
@@ -21,6 +23,7 @@ const form = reactive({
       <label for="post-title" class="form-label">제목</label>
       <input
         id="post-title"
+        :disabled="busy"
         v-model.trim="form.title"
         class="form-control"
         maxlength="200"
@@ -33,6 +36,7 @@ const form = reactive({
       <label for="post-category" class="form-label">분류</label>
       <select
         id="post-category"
+        :disabled="busy"
         v-model="form.category"
         class="form-select"
         :class="{ 'is-invalid': errors.category }"
@@ -53,6 +57,7 @@ const form = reactive({
       <label for="post-body" class="form-label">본문</label>
       <textarea
         id="post-body"
+        :disabled="busy"
         v-model="form.body"
         class="form-control"
         rows="10"

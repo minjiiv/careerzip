@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import OperationalError
-from django.db.models import Case, CharField, Exists, F, OuterRef, Q, Value, When
+from django.db.models import Case, CharField, Exists, F, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from experiences.models import ExperienceAnalysis
+from applications.models import Application
 from .models import JobBookmark, JobPosting, JobPostingSync
 from .sync import SOURCE, PostingSyncError, sync_alio
 
@@ -43,12 +44,13 @@ class PostingSearchFilter(filters.SearchFilter):
 class JobPostingSerializer(serializers.ModelSerializer):
     status = serializers.CharField(read_only=True)
     is_bookmarked = serializers.BooleanField(read_only=True)
+    application_id = serializers.IntegerField(read_only=True, allow_null=True)
 
     class Meta:
         model = JobPosting
         fields = (
             "id", "source", "title", "organization", "job_category", "region",
-            "career", "open_date", "deadline", "source_url", "keywords", "status", "is_bookmarked",
+            "career", "open_date", "deadline", "source_url", "keywords", "status", "is_bookmarked", "application_id",
         )
 
 
@@ -59,6 +61,12 @@ class JobPostingViewSet(viewsets.ReadOnlyModelViewSet):
     filter_backends = [PostingSearchFilter]
     search_fields = ["title", "organization", "job_category", "region"]
     as_of = None
+
+    def retrieve(self, request, *args, **kwargs):
+        self.as_of = timezone.localdate()
+        response = super().retrieve(request, *args, **kwargs)
+        response.data["as_of"] = self.as_of
+        return response
 
     def list(self, request, *args, **kwargs):
         self.as_of = timezone.localdate()
@@ -110,7 +118,12 @@ class JobPostingViewSet(viewsets.ReadOnlyModelViewSet):
                 Exists(JobBookmark.objects.filter(owner=user, job_posting=OuterRef("pk")))
                 if user.is_authenticated else Value(False)
             )
-            queryset = queryset.annotate(is_bookmarked=saved)
+            application = (
+                Subquery(Application.objects.filter(owner=user, job_posting=OuterRef("pk"))
+                         .order_by("-id").values("id")[:1])
+                if user.is_authenticated else Value(None, output_field=Application._meta.pk)
+            )
+            queryset = queryset.annotate(is_bookmarked=saved, application_id=application)
         # Query parameters describe the collection, not the identity of a detail.
         if self.action != "list":
             return queryset

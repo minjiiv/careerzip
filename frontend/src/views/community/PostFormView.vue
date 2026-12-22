@@ -6,6 +6,9 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { canEdit } from '@/utils/community'
 import { parseError } from '@/utils/errors'
+import { listReturn } from '@/utils/listReturn'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import PostForm from '@/components/community/PostForm.vue'
 import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
@@ -21,6 +24,9 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const errors = ref({})
+const dirty = ref(false)
+const { asking, answer } = useUnsavedGuard(dirty)
+const backTo = computed(() => listReturn(route.query.returnTo, '/community'))
 let requestId = 0
 
 async function load() {
@@ -36,7 +42,11 @@ async function load() {
       if (current !== requestId) return
       if (!canEdit(data, auth.user)) {
         toast.error('작성자만 게시글을 수정할 수 있어요.')
-        return router.replace({ name: 'post-detail', params: { id: data.id } })
+        return router.replace({
+          name: 'post-detail',
+          params: { id: data.id },
+          query: { returnTo: backTo.value },
+        })
       }
       post.value = data
     }
@@ -50,7 +60,9 @@ watch(() => [route.name, route.params.id], load, { immediate: true })
 
 function cancel() {
   router.push(
-    editing.value ? { name: 'post-detail', params: { id: route.params.id } } : { name: 'posts' },
+    editing.value
+      ? { name: 'post-detail', params: { id: route.params.id }, query: { returnTo: backTo.value } }
+      : backTo.value,
   )
 }
 
@@ -61,8 +73,9 @@ async function save(payload) {
     const { data } = editing.value
       ? await updatePost(post.value.id, payload)
       : await createPost(payload)
+    dirty.value = false
     toast.success('게시글을 저장했어요.')
-    router.push({ name: 'post-detail', params: { id: data.id } })
+    router.push({ name: 'post-detail', params: { id: data.id }, query: { returnTo: backTo.value } })
   } catch (cause) {
     const parsed = parseError(cause)
     errors.value = parsed.fields
@@ -82,7 +95,7 @@ async function save(payload) {
 <template>
   <PageBanner
     :title="editing ? '게시글 수정' : '글쓰기'"
-    back-to="/community"
+    :back-to="backTo"
     back-label="커뮤니티"
     tone="blue"
   >
@@ -100,7 +113,16 @@ async function save(payload) {
     :initial="post"
     :errors="errors"
     :busy="busy"
+    @dirty="dirty = $event"
     @submit="save"
     @cancel="cancel"
+  />
+  <ConfirmModal
+    :show="asking"
+    title="저장하지 않은 내용이 있어요"
+    message="지금 이동하면 작성 중인 게시글이 사라져요."
+    confirm-label="저장하지 않고 이동"
+    @confirm="answer(true)"
+    @cancel="answer(false)"
   />
 </template>

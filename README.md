@@ -24,9 +24,9 @@
 | F02 필수      | 경험 CRUD, 검색, 분류·역량 필터                                                     | `/experiences`, `/experiences/:id`   |
 | F03 필수      | 경험의 STAR·역량·강점·보완점 생성, 직접 수정                                      | 경험 상세                                |
 | F04 필수      | 문항별 경험 최대 3건 추천, 같은 회사 다른 문항 중복 표시, 초안·사용 경험 저장       | `/applications/:id/essays`             |
-| F05 필수      | 기업별 지원과 전형 일정·결과 CRUD                                                   | `/applications`, `/applications/:id` |
-| F08 필수      | 공고 목록·검색·상태·지역·경력·직종 필터, 상세·원문, 접수 중 개인 추천 최대 5건 | `/jobs`, `/jobs/:id`                 |
-| F09 필수      | 게시글·댓글 공개 조회, 작성자 수정·삭제, 관리자 삭제                               | `/community`, `/community/:id`       |
+| F05 필수      | 기업별 지원과 전형 일정·결과 CRUD, 공고 상세에서 기존 지원 기록 조회·추가 등록 안내 | `/applications`, `/applications/:id` |
+| F08 필수      | 공고 검색·상태·지역·경력·직종 필터, 상세·원문, 한국 기준 상태·D-day, 검색 조건·페이지 복귀, 접수 중 추천 최대 5건 | `/jobs`, `/jobs/:id` |
+| F09 필수      | 게시글·댓글 공개 조회·권한별 CRUD, 분류 탭·검색, 댓글 수, 목록 조건 복원, 미저장 글 이탈 확인 | `/community`, `/community/:id`, `/community/new`, `/community/:id/edit` |
 | F06 권장      | 지원 현황, 확정 결과 기준 단계별 합격률, 역량·경험 활용, 임박한 마감                | `/dashboard`                           |
 | F07 심화      | 집계 수치 기반 준비 우선순위와 리포트 이력                                           | `/reports`                             |
 | F10·F11 심화 | 본인 경험 기반 예상 질문 3개·꼬리질문·의도, 비공개 면접 복기                       | `/applications/:id/interview`          |
@@ -37,6 +37,10 @@
 
 목표·루틴·주간 회고와 직무 성향 퀴즈 결과는 브라우저 로컬 저장이며 서버 계정 간 동기화 기능은 아닙니다. 운영 배포와 실제 모바일 기기·모든 브라우저 검증은 별도입니다.
 
+공고 목록·상세의 상태와 D-day는 서버가 반환한 한국 기준일을 사용합니다. 접수 중 공고에만 D-day를 표시하며, 그 외에는 접수 예정·마감·상태 미상을 표시합니다. 이미 지원 관리에 등록한 공고는 본인의 최신 지원 기록으로 이동하거나 안내를 확인하고 별도 기록으로 추가 등록할 수 있습니다.
+
+커뮤니티는 전체·취업 정보·후기·질문·자유 탭과 제목·본문 검색을 함께 사용하고, 카드에서 전체 댓글 수를 확인할 수 있습니다. 공고·게시글 상세에서 목록으로 돌아가면 검색·필터·페이지가 유지됩니다. 게시글 작성·수정 중에는 미저장 내용이 있을 때 이동 확인창을 표시하고, 새로고침·탭 닫기에는 브라우저의 이탈 확인 처리를 사용합니다. [세부 변경·확인 절차](docs/verification/hyunju-ui-improvements.md)를 참고합니다.
+
 ## 공식 요구사항과 구현·검증 대응
 
 제공된 13회차 프로젝트 명세서의 자율 주제 안내에 따라 핵심 대상을 도서에서 채용공고로 적용했습니다. 아래 번호는 팀 내부 F01~F11과 구분되는 **공식 요구사항 번호**입니다.
@@ -45,7 +49,7 @@
 | ------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | F1301 추천 · 8~9쪽       | 본인 프로필·경험 역량으로 접수 중 공고 최대 5건과 점수·근거 제공 | [추천 코드](backend/careers/views.py), [API 테스트](backend/careers/tests.py), [실제 추천 화면](docs/evidence/wbs51/16-job-recommendations.png). 캡처 시 실제 API의 양의 점수·근거·최대 건수와 fixture 접수 날짜 확인    | 구현·검증                          |
 | F1302 API 활용 · 10쪽    | 잡알리오 공고 수집·갱신, GMS 연동                                 | [수집 코드](backend/careers/sync.py), [동기화 테스트](backend/careers/test_sync.py), [기존 실제 연결 QA](docs/verification/minji-wbs42.md). 이번 화면 캡처의 수집 갱신과 생성형 AI는 모의 처리                             | 구현·검증, 실호출은 기존 기록 기준 |
-| F1303 커뮤니티 · 10~11쪽 | 취업 정보 게시글·댓글, 작성자 수정·삭제·관리자 삭제             | [API·권한·fixture 테스트](backend/community/tests.py), [게시판 실행 화면](docs/evidence/wbs51/10-community.png), [제출 fixture](backend/community/fixtures/community_sample.json)                                        | 구현·검증                          |
+| F1303 커뮤니티 · 10~11쪽 | 취업 정보 게시글·댓글과 권한별 수정·삭제, 분류·검색·댓글 수·미저장 글 보호 | [API·권한·fixture 테스트](backend/community/tests.py), [후속 UI 검증](docs/verification/hyunju-ui-improvements.md), [기존 게시판 화면](docs/evidence/wbs51/10-community.png), [제출 fixture](backend/community/fixtures/community_sample.json) | 구현·검증 |
 | F1304 RESTful · 8쪽      | 리소스·상하위 관계별 URL, HTTP 메서드·응답 코드·소유권 처리     | [API 명세](docs/backend/api-spec.md), [라우터](backend/config/urls.py), [연계·메서드 테스트](backend/community/test_integration.py), [기존 상태 코드 QA](docs/verification/sojeong-qa.md)                                  | 구현·검증                          |
 | NF1301 Git · 6~7쪽       | 브랜치·커밋 규칙, 작업별 브랜치 용도와 초기 원칙 점검             | [협업 규칙](docs/planning/requirements-git.md), [실제 이력·점검](docs/submission/git-collaboration.md). 현재 캡처는 로컬 Git 로그이며 GitLab 웹 캡처가 아님                                                              | 문서 정리, 최종 GitLab 캡처 보류    |
 | NF1302 API 키 · 7쪽      | Django dotenv와 서버 환경변수, 비밀 파일 Git 제외                  | [설정](backend/config/settings.py), [.gitignore](.gitignore), [.env.example](.env.example). 추적 대상에 실제 `.env`가 없고 키를 Vue로 전달하지 않는 구성 확인                                                            | 설정·추적 대상 점검                |
@@ -202,7 +206,9 @@ AI를 개발 보조에도 사용했습니다. 요구사항 정리, 코드·테�
 
 ## 검증
 
-2026-12-22 현재 코드에서 **백엔드 자동 테스트 104개** 통과, Django check와 migration 누락 검사 통과를 확인했습니다. 과거 82개 테스트 결과와 구분합니다.
+2026-12-22 권현주 UI 개선 이전 검증에서 **백엔드 자동 테스트 104개** 통과, Django check와 migration 누락 검사 통과를 확인했습니다. 과거 82개 테스트 결과와 구분합니다.
+
+이후 이번 UI 개선에서는 **관련 API 테스트 31개와 브라우저 테스트 8개**가 통과했습니다. 공고 상태·기준일·본인 지원 연결, 커뮤니티 분류·댓글 집계, 목록 조건 복원과 미저장 글 보호를 확인했으며 변경한 Vue·JS 파일의 ESLint 검사와 프로덕션 빌드도 통과했습니다. 31개는 관련 API 테스트 실행 수로, 기존 104개에 합산하는 별도 테스트 수가 아닙니다. [실행 범위·결과](docs/verification/hyunju-ui-improvements.md)를 참고합니다.
 
 ```powershell
 # 루트가 아닌 backend에서 실행해야 전체 테스트가 발견됩니다.
@@ -214,7 +220,9 @@ Pop-Location
 .\.venv\Scripts\python.exe backend/manage.py check
 .\.venv\Scripts\python.exe backend/manage.py makemigrations --check --dry-run
 
-# 별도 포트·임시 DB로 채용공고 화면 필터 검증
+# 이번 UI 개선 관련 API 검증(31개)
+.\.venv\Scripts\python.exe backend/manage.py test community.tests careers.tests applications.tests --noinput
+# 별도 포트·임시 DB로 공고 필터·상세·커뮤니티 UI 검증(8개)
 .\.venv\Scripts\python.exe backend/manage.py test careers.filter_ui_checks --settings=config.browser_test_settings --noinput
 # 별도 포트·임시 DB로 직무 성향 퀴즈·홈 말풍선 검증(4개)
 .\.venv\Scripts\python.exe backend/manage.py test careers.aptitude_ui_checks --settings=config.browser_test_settings --noinput
@@ -224,7 +232,7 @@ npx.cmd eslint .
 npm.cmd run build
 ```
 
-기존 브라우저 테스트 중 `community.ui_checks`, `insights.browser_checks`, `careers.fixture_ui_checks` 등은 8000·5173을 사용하므로 개발 서버를 비운 뒤 실행해야 합니다. 전체 브라우저 QA를 이번 문서 정리에서 모두 재실행했다고 주장하지 않습니다. [필수 QA](docs/verification/minji-wbs42.md), [필터 QA](docs/verification/wbs33-job-filters.md)를 참고합니다.
+기존 브라우저 테스트 중 `community.ui_checks`, `insights.browser_checks`, `careers.fixture_ui_checks` 등은 8000·5173을 사용하므로 개발 서버를 비운 뒤 실행해야 합니다. 이번 UI 개선에서 실행한 브라우저 검증은 위 8개이며 전체 브라우저 QA를 모두 재실행한 것은 아닙니다. [필수 QA](docs/verification/minji-wbs42.md), [필터 QA](docs/verification/wbs33-job-filters.md), [권현주 UI 개선 QA](docs/verification/hyunju-ui-improvements.md)를 참고합니다.
 
 ## 구현 과정과 배운 점
 
