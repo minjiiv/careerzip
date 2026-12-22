@@ -1,24 +1,22 @@
 # Career.zip — Django 백엔드 구성
-2026-12-10 / 권현주 / WBS 1.3 / 설계 초안
+2026-12-10 설계 / 2026-12-22 WBS 5.1 디렉터리 대조 / 권현주
 
 ## 1. 기술 구성
 Django + DRF + SQLite, Vue 3 SPA(Vite, Pinia, Vue Router, Axios). 외부 API는 Django 서버만 호출. Chart.js와 vue-chartjs는 권장 대시보드 단계에 사용한다. 자세한 Vue 구성은 [프런트엔드 설계](../frontend/vue-structure.md)를 참고한다.
 
 ```text
-12-pjt/
+13-pjt/
 ├─ backend/
 │  ├─ manage.py
 │  ├─ config/                 # settings, urls, wsgi/asgi
 │  ├─ accounts/               # User, 인증, 프로필
 │  ├─ experiences/            # Experience, ExperienceAnalysis
-│  ├─ applications/           # Application, StageRecord, Essay, EssayExperience
-│  ├─ careers/                # JobPosting, 수집 명령, 추천
+│  ├─ applications/           # 지원, 전형, 자소서, 면접 질문·복기
+│  ├─ careers/                # JobPosting, JobPostingSync, 수집 명령, 추천
 │  ├─ community/              # Post, Comment
 │  ├─ insights/               # 공통 GMS 호출, 통계, StrategyReport
-│  ├─ interviews/             # 심화 질문 세트, 복기 노트
-│  ├─ fixtures/               # 이용 허용된 실제 공고 데이터
 │  ├─ requirements.txt
-│  └─ .env.example
+│  └─ db.sqlite3              # 로컬 개발 DB, Git 제외
 ├─ frontend/                  # Vue 담당 영역
 ├─ docs/
 │  ├─ planning/              # 요구사항, Git 협업
@@ -26,19 +24,19 @@ Django + DRF + SQLite, Vue 3 SPA(Vite, Pinia, Vue Router, Axios). 외부 API는 
 │  ├─ frontend/              # Vue 구성
 │  └─ design/                # ERD, 유스케이스, 와이어프레임
 ├─ .gitignore
+├─ .env.example               # 실제 키 없이 변수명만 제공
 └─ README.md
 ```
-위 트리의 `backend/`와 `frontend/`는 구현 예정 디렉터리다. 앱별 `models.py`, `serializers.py`, `views.py`, `urls.py`, `tests.py`를 기본으로 하고 추천·AI·수집 등 복잡한 로직은 `services.py` 또는 `services/`로 분리한다.
+위 트리는 현재 구현 디렉터리다. fixture는 `careers/fixtures/`와 `community/fixtures/`에 있고, 면접 질문·복기는 별도 interviews 앱 대신 applications 앱에 구현했다. API URL은 `config/urls.py`에서 조합한다. AI는 앱별 `ai.py`와 공통 `insights/gms.py`, 수집은 `careers/sync.py` 등으로 분리했다.
 
 | 앱 | 모델 및 책임 | 개발 연계 |
 |---|---|---|
 | accounts | User(AbstractUser), 세션 인증·프로필 | F01 권현주 |
 | experiences | Experience, ExperienceAnalysis | F02 권현주 / F03 김민지 |
-| applications | Application, StageRecord, Essay, EssayExperience | F05 권현주 / F04 김민지와 계약 공유 |
-| careers | JobPosting, 수집 관리 명령, 추천 서비스 | F08 김민지 |
+| applications | Application, StageRecord, Essay, EssayExperience, InterviewQuestionSet, InterviewNote | F05 권현주 / F04·면접 김민지 / 첨삭 김소정 |
+| careers | JobPosting, JobPostingSync, 수집 관리 명령, 추천 서비스 | F08 김민지 |
 | community | Post, Comment | F09 권현주 |
 | insights | StrategyReport, 공통 GMS 클라이언트, 통계 | F06·F07 김민지 |
-| interviews | InterviewQuestionSet, InterviewNote | F10·F11 심화 |
 
 ## 2. 모델/API 공통 원칙
 - 사용자 모델은 최초 migration 전에 `AUTH_USER_MODEL = 'accounts.User'`를 설정하는 방식 제안. Django 기본 password 해싱을 사용하고 비밀번호 해시를 응답하지 않는다.
