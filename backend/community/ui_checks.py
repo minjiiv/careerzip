@@ -364,6 +364,97 @@ class JobsCommunityUITests(LiveServerTestCase):
             expect(expired.locator(".text-danger")).to_have_count(0)
             expect(expired.locator(".text-muted-cz")).to_contain_text("D+1")
 
+    def test_essay_browser_drafts_recover_by_application_and_question(self):
+        application = Application.objects.create(owner=self.author, company="초안 복구 기업", role="개발")
+        another = Application.objects.create(owner=self.author, company="다른 지원 기업", role="개발")
+        Essay.objects.create(application=application, question="첫 번째 문항", draft="서버에 저장한 첫 글")
+        Essay.objects.create(application=application, question="두 번째 문항", draft="서버에 저장한 둘째 글")
+        Essay.objects.create(application=another, question="다른 지원 문항", draft="다른 지원 초안")
+        editor_url = self.base + f"/applications/{application.pk}/essays"
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            context = browser.new_context()
+            page = context.new_page()
+            self.login(page, "ui-author")
+            page.goto(editor_url)
+            draft = page.get_by_label("초안", exact=True)
+            draft.fill("첫 문항에서 수정 중인 글")
+            expect(page.get_by_text("초안을 이 브라우저에 자동 저장했어요.")).to_be_visible()
+            page.get_by_role("button", name=re.compile("두 번째 문항")).click()
+            expect(draft).to_have_value("서버에 저장한 둘째 글")
+            page.get_by_role("button", name="+ 문항 추가", exact=True).click()
+            page.locator("#essay-question").fill("저장하기 전 새 문항")
+            draft.fill("새 문항에서 작성 중인 글")
+            page.close()
+
+            page = context.new_page()
+            page.goto(self.base + f"/applications/{another.pk}/essays")
+            draft = page.get_by_label("초안", exact=True)
+            expect(draft).to_have_value("다른 지원 초안")
+            page.goto(editor_url)
+            expect(page.locator("#essay-question")).to_have_value("저장하기 전 새 문항")
+            expect(draft).to_have_value("새 문항에서 작성 중인 글")
+            expect(page.get_by_text("이 브라우저에 저장된 초안을 복구했어요.")).to_be_visible()
+            page.get_by_role("button", name="저장", exact=True).click()
+            expect(page.get_by_text("자기소개서를 저장했어요.")).to_be_visible()
+            page.reload()
+            expect(draft).to_have_value("첫 문항에서 수정 중인 글")
+            page.get_by_role("button", name=re.compile("저장하기 전 새 문항")).click()
+            expect(draft).to_have_value("새 문항에서 작성 중인 글")
+            expect(page.get_by_role("button", name="임시 초안 지우기", exact=True)).to_have_count(0)
+            entries = page.request.get(self.base + f"/api/v1/applications/{application.pk}/essays/").json()["results"]
+            self.assertEqual([entry["draft"] for entry in entries], [
+                "서버에 저장한 첫 글", "서버에 저장한 둘째 글", "새 문항에서 작성 중인 글",
+            ])
+
+    def test_essay_draft_does_not_replace_newer_server_save_and_storage_failure_warns(self):
+        application = Application.objects.create(owner=self.author, company="초안 충돌 기업", role="개발")
+        essay = Essay.objects.create(application=application, question="저장 충돌 문항", draft="기존 저장본")
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = browser.new_page()
+            self.login(page, "ui-author")
+            page.goto(self.base + f"/applications/{application.pk}/essays")
+            draft = page.get_by_label("초안", exact=True)
+            expect(draft).to_have_value("기존 저장본")
+            draft.fill("브라우저의 미완성 초안")
+            expect(page.get_by_text("초안을 이 브라우저에 자동 저장했어요.")).to_be_visible()
+            token = next(cookie["value"] for cookie in page.context.cookies() if cookie["name"] == "csrftoken")
+            saved = page.request.patch(
+                self.base + f"/api/v1/applications/{application.pk}/essays/{essay.pk}/",
+                data={"draft": "다른 곳에서 편집한 서버 저장본"}, headers={"X-CSRFToken": token},
+            )
+            self.assertEqual(saved.status, 200)
+            page.reload()
+            expect(draft).to_have_value("다른 곳에서 편집한 서버 저장본")
+            expect(draft).to_be_disabled()
+            page.get_by_role("button", name="초안 복구", exact=True).click()
+            expect(draft).to_have_value("브라우저의 미완성 초안")
+            page.get_by_role("button", name="임시 초안 지우기", exact=True).click()
+            page.get_by_role("dialog").get_by_role("button", name="임시 초안 지우기", exact=True).click()
+            page.reload()
+            expect(draft).to_have_value("다른 곳에서 편집한 서버 저장본")
+            expect(page.get_by_role("button", name="초안 복구", exact=True)).to_have_count(0)
+
+            draft.fill("이미 브라우저에 저장한 수정 내용")
+            expect(page.get_by_text("초안을 이 브라우저에 자동 저장했어요.")).to_be_visible()
+            page.evaluate("""() => {
+                const setItem = Storage.prototype.setItem;
+                Storage.prototype.setItem = function (key, value) {
+                    if (key.startsWith('cz-essay-draft:')) throw new Error('Storage unavailable');
+                    return setItem.call(this, key, value);
+                };
+            }""")
+            draft.fill("자동 저장이 막힌 수정 내용")
+            expect(page.get_by_text("자동 저장에 실패했어요. 저장 버튼을 눌러 주세요.")).to_be_visible()
+            page.get_by_role("button", name="+ 문항 추가", exact=True).click()
+            expect(page.get_by_role("dialog").get_by_role("heading", name="저장하지 않은 내용이 있어요")).to_be_visible()
+            page.get_by_role("dialog").get_by_role("button", name="취소", exact=True).click()
+            expect(draft).to_have_value("자동 저장이 막힌 수정 내용")
+            page.get_by_role("button", name="저장", exact=True).click()
+            expect(page.get_by_text("자기소개서를 저장했어요.")).to_be_visible()
+            page.reload()
+            expect(draft).to_have_value("자동 저장이 막힌 수정 내용")
+            expect(page.get_by_role("button", name="초안 복구", exact=True)).to_have_count(0)
+
     def test_lost_session_redirects_write_to_login_without_creating_application(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             page = browser.new_page()
