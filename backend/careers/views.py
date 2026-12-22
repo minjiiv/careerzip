@@ -1,16 +1,18 @@
 from django.conf import settings
 from django.db import OperationalError
-from django.db.models import Case, CharField, F, Q, Value, When
+from django.db.models import Case, CharField, Exists, F, OuterRef, Q, Value, When
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.vary import vary_on_cookie
 from rest_framework import filters, serializers, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.exceptions import NotAuthenticated
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from experiences.models import ExperienceAnalysis
-from .models import JobPosting, JobPostingSync
+from .models import JobBookmark, JobPosting, JobPostingSync
 from .sync import SOURCE, PostingSyncError, sync_alio
 
 
@@ -40,15 +42,17 @@ class PostingSearchFilter(filters.SearchFilter):
 
 class JobPostingSerializer(serializers.ModelSerializer):
     status = serializers.CharField(read_only=True)
+    is_bookmarked = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = JobPosting
         fields = (
             "id", "source", "title", "organization", "job_category", "region",
-            "career", "open_date", "deadline", "source_url", "keywords", "status",
+            "career", "open_date", "deadline", "source_url", "keywords", "status", "is_bookmarked",
         )
 
 
+@method_decorator(vary_on_cookie, name="dispatch")
 class JobPostingViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = JobPostingSerializer
     permission_classes = [AllowAny]
@@ -88,11 +92,32 @@ class JobPostingViewSet(viewsets.ReadOnlyModelViewSet):
             status = "recent"
         return Response({"status": status, "last_synced_at": last_synced_at})
 
+    @action(detail=True, methods=["put", "delete"], permission_classes=[IsAuthenticated])
+    def bookmark(self, request, pk=None):
+        posting = self.get_object()
+        saved = request.method == "PUT"
+        if saved:
+            JobBookmark.objects.get_or_create(owner=request.user, job_posting=posting)
+        else:
+            JobBookmark.objects.filter(owner=request.user, job_posting=posting).delete()
+        return Response({"is_bookmarked": saved})
+
     def get_queryset(self):
         queryset = dated_postings(self.as_of).order_by("-open_date", "id")
+        if self.action in {"list", "retrieve"}:
+            user = self.request.user
+            saved = (
+                Exists(JobBookmark.objects.filter(owner=user, job_posting=OuterRef("pk")))
+                if user.is_authenticated else Value(False)
+            )
+            queryset = queryset.annotate(is_bookmarked=saved)
         # Query parameters describe the collection, not the identity of a detail.
         if self.action != "list":
             return queryset
+        if self.request.query_params.get("saved") == "1":
+            if not self.request.user.is_authenticated:
+                raise NotAuthenticated()
+            queryset = queryset.filter(is_bookmarked=True)
         status = self.request.query_params.get("status", "").strip()
         if status:
             if status not in {"open", "upcoming", "closed", "unknown"}:

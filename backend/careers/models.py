@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -27,3 +28,13 @@ class JobPostingSync(models.Model):
     last_success_at = models.DateTimeField(null=True)
     last_attempt_at = models.DateTimeField(null=True)
     lease_until = models.DateTimeField(null=True)
+
+
+class JobBookmark(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    job_posting = models.ForeignKey(JobPosting, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("owner", "job_posting"), name="unique_owner_job_bookmark")
+        ]

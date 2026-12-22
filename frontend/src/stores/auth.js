@@ -9,12 +9,13 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => !!user.value)
   const isStaff = computed(() => !!user.value?.is_staff)
 
-  async function fetchMe() {
+  async function fetchMe({ throwOnError = false } = {}) {
     try {
       const { data } = await fetchProfile() // 로그인 상태면 200, 아니면 403
       user.value = data
-    } catch {
+    } catch (error) {
       user.value = null
+      if (throwOnError) throw error
     } finally {
       checked.value = true
     }
@@ -23,7 +24,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(form) {
     await authApi.getCsrf()
     await authApi.login(form)
-    await fetchMe()
+    await fetchMe({ throwOnError: true })
   }
 
   async function signup(form) {

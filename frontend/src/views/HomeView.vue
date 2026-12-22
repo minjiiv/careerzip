@@ -7,6 +7,7 @@ import { fetchExperiences } from '@/api/experiences'
 import { formatDate } from '@/utils/date'
 import { parseError } from '@/utils/errors'
 import AppIcon from '@/components/common/AppIcon.vue'
+import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import PosterRow from '@/components/common/PosterRow.vue'
 import DeadlineCard from '@/components/applications/DeadlineCard.vue'
 import ExperienceCard from '@/components/experiences/ExperienceCard.vue'
@@ -153,6 +154,34 @@ watch(
   />
 
   <div class="rows">
+    <section class="mb-4" aria-labelledby="upcoming-deadlines">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 id="upcoming-deadlines" class="section-title mb-0">마감 임박 지원</h2>
+        <RouterLink
+          :to="{ name: 'applications', query: { view: 'calendar' } }"
+          class="d-inline-flex align-items-center gap-1 small fw-semibold text-decoration-none"
+        >
+          전체 일정 <AppIcon name="chevron" />
+        </RouterLink>
+      </div>
+      <div v-if="upcomingLoading" role="status">
+        <span class="visually-hidden">지원 일정 불러오는 중</span>
+        <LoadingSkeleton :rows="1" />
+      </div>
+      <div v-else-if="upcomingError" role="alert">
+        <p>{{ upcomingError }}</p>
+        <button type="button" class="btn btn-outline-dark btn-sm" @click="loadUpcoming">
+          지원 일정 다시 시도
+        </button>
+      </div>
+      <p v-else-if="!upcoming.length" class="text-muted-cz mb-0">다가오는 마감이 없어요.</p>
+      <ol v-else class="list-unstyled d-grid gap-2 mb-0" role="list">
+        <li v-for="(app, index) in upcoming" :key="app.id">
+          <DeadlineCard :application="app" :highlighted="index === 0" />
+        </li>
+      </ol>
+    </section>
+
     <PosterRow
       title="나의 경험 보관함"
       to="/experiences"
@@ -172,24 +201,6 @@ watch(
         <RouterLink to="/experiences?new=1" class="add-card wide">
           <span aria-hidden="true">+</span> 아직 등록한 경험이 없어요. 첫 경험을 기록해 보세요.
         </RouterLink>
-      </template>
-    </PosterRow>
-
-    <PosterRow
-      title="마감 임박 지원"
-      to="/applications"
-      link-label="전체 일정"
-      :loading="upcomingLoading"
-      :error="upcomingError"
-      retry-label="지원 일정 다시 시도"
-      :count="upcoming.length"
-      @retry="loadUpcoming"
-    >
-      <li v-for="(app, index) in upcoming" :key="app.id">
-        <DeadlineCard :application="app" :rank="index + 1" />
-      </li>
-      <template #empty>
-        <p class="text-muted-cz mb-0">다가오는 마감이 없어요.</p>
       </template>
     </PosterRow>
 

@@ -72,7 +72,7 @@ async function onSubmit() {
         />
         <div class="invalid-feedback">{{ errors.password }}</div>
       </div>
-      <p v-if="message" class="text-danger small">{{ message }}</p>
+      <p v-if="message" class="text-danger small" role="alert">{{ message }}</p>
       <button type="submit" class="btn btn-dark btn-lg w-100" :disabled="busy">
         {{ busy ? '로그인 중…' : '로그인' }}
       </button>

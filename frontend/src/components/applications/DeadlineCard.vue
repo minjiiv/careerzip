@@ -5,21 +5,41 @@ import { dDay, deadlineTone, formatMonthDay } from '@/utils/date'
 
 defineProps({
   application: { type: Object, required: true },
-  rank: { type: Number, required: true }, // 마감이 가까운 순서
+  highlighted: { type: Boolean, default: false },
 })
 </script>
 
 <template>
-  <div :class="['deadline', `tone-${deadlineTone(application.deadline)}`]">
-    <span class="rank" aria-hidden="true">{{ rank }}</span>
-    <div class="card-body">
+  <div
+    class="deadline panel"
+    :class="[`tone-${deadlineTone(application.deadline)}`, { highlighted }]"
+  >
+    <div class="deadline-info">
       <span class="d-day">{{ dDay(application.deadline) }}</span>
-      <RouterLink :to="`/applications/${application.id}`" class="stretched-link name">
-        {{ application.company }} · {{ application.role }}
+      <div>
+        <h3 class="name">{{ application.company }} · {{ application.role }}</h3>
+        <p class="text-muted-cz small mb-0">
+          <time :datetime="application.deadline">{{ formatMonthDay(application.deadline) }}</time>
+          마감 · {{ labelOf('status', application.status) }}
+        </p>
+      </div>
+    </div>
+    <div class="deadline-actions">
+      <RouterLink
+        v-if="highlighted"
+        :to="{ name: 'essays', params: { id: application.id } }"
+        class="btn btn-dark position-relative z-2"
+      >
+        자소서 열기
       </RouterLink>
-      <span class="meta">
-        {{ formatMonthDay(application.deadline) }} · {{ labelOf('status', application.status) }}
-      </span>
+      <RouterLink
+        :to="{ name: 'application-detail', params: { id: application.id } }"
+        class="btn btn-outline-dark stretched-link"
+      >
+        지원 상세<span class="visually-hidden">
+          · {{ application.company }} · {{ application.role }}</span
+        >
+      </RouterLink>
     </div>
   </div>
 </template>
@@ -28,63 +48,50 @@ defineProps({
 .deadline {
   position: relative;
   display: flex;
-  align-items: flex-end;
-  height: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
 }
-.rank {
-  font-family: var(--cz-title-font);
-  margin-right: -0.5rem;
-  color: var(--tone-fill);
-  font-size: 9rem;
-  font-weight: 900;
-  line-height: 0.8;
-}
-.card-body {
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  width: 12.5rem;
-  height: 100%;
-  min-height: 10rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--tone-fill);
-  border-radius: var(--cz-radius);
+.deadline.highlighted {
+  border-color: var(--tone-fill);
   background: var(--tone-soft);
 }
+.deadline-info {
+  display: flex;
+  flex: 1 1 20rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
 .d-day {
-  font-family: var(--cz-title-font);
-  margin-bottom: 0.75rem;
+  flex-shrink: 0;
+  min-width: 4.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.65rem;
+  background: var(--tone-bg);
   color: var(--tone-ink);
-  font-size: 1.8rem;
-  font-weight: 900;
-  line-height: 1.1;
+  font-family: var(--cz-title-font);
+  font-size: 1.1rem;
+  text-align: center;
 }
 .name {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  margin-top: auto;
-  color: var(--cz-ink);
-  font-weight: 700;
-  text-decoration: none;
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
-.meta {
-  margin-top: 0.25rem;
-  color: var(--cz-muted);
-  font-size: 0.85rem;
-}
-.deadline:hover .card-body {
-  border-color: var(--tone-ink);
+.deadline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 @media (max-width: 575.98px) {
-  .rank {
-    font-size: 7rem;
+  .deadline {
+    padding: 0.9rem;
   }
-  .card-body {
-    width: 11rem;
+  .deadline-actions {
+    flex-basis: 100%;
   }
 }
 </style>

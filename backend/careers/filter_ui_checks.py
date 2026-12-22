@@ -14,6 +14,7 @@ import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import LiveServerTestCase, override_settings
 from django.utils import timezone
@@ -111,10 +112,10 @@ class JobFilterUITests(LiveServerTestCase):
             # A shared URL can put keys in any order; it must still fetch results.
             page.goto(self.base + "/jobs?" + urlencode({"page": "2", **dict(reversed(list(conditions.items())))}))
             expect(page.locator(".job")).to_have_count(5)
-            page.get_by_label("지역", exact=True).fill(" 서울 ")
+            page.get_by_role("combobox", name="지역", exact=True).select_option("서울")
             # Editing does not apply until Enter or the search button.
             expect(page.locator(".job")).to_have_count(5)
-            page.get_by_label("지역", exact=True).press("Enter")
+            page.get_by_role("button", name="검색", exact=True).click()
             expect(page.get_by_text("조건에 맞는 공고가 없어요.", exact=True)).to_be_visible()
             self.assertNotIn("page=", page.url)
             expect(page.get_by_label("지역", exact=True)).to_have_value("서울")
@@ -145,6 +146,7 @@ class JobFilterUITests(LiveServerTestCase):
                 expect(page.get_by_role("heading", name="조건에 맞는 공고", exact=True)).to_be_visible()
             page.goto(self.base + "/jobs?region=없는지역")
             expect(page.get_by_text("조건에 맞는 공고가 없어요.", exact=True)).to_be_visible()
+            expect(page.get_by_role("combobox", name="지역", exact=True)).to_have_value("없는지역")
             page.get_by_role("button", name="필터 초기화", exact=True).click()
             expect(page.locator(".job")).to_have_count(20)
             for query in ("status=invalid&page=-1", "status=open&status=closed&region=a&region=b&page=NaN", "page=999999999999999999999"):
@@ -160,7 +162,8 @@ class JobFilterUITests(LiveServerTestCase):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             page = self.open_page(browser, viewport={"width": 375, "height": 812})
             page.get_by_label("상태", exact=True).select_option("open")
-            for label, value in (("지역", " 부산 "), ("경력", " 신입 "), ("직종", " 전산 ")):
+            page.get_by_role("combobox", name="지역", exact=True).select_option("부산")
+            for label, value in (("경력", " 신입 "), ("직종", " 전산 ")):
                 page.get_by_label(label, exact=True).fill(value)
             page.get_by_label("공고 검색", exact=True).fill(" 개발 ")
             with page.expect_response(lambda r: "/job-postings/?" in r.url and "region=" in r.url) as response:
@@ -173,6 +176,49 @@ class JobFilterUITests(LiveServerTestCase):
             self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
             for label in ("공고 검색", "상태", "지역", "경력", "직종"):
                 expect(page.get_by_label(label, exact=True)).to_be_visible()
+
+    def test_bookmark_from_listing_open_saved_application_and_remove_from_detail(self):
+        get_user_model().objects.create_user(username="bookmark-owner", password="CareerZip!2026-long")
+        posting = JobPosting.objects.get(provider_id="0", source="filter-ui")
+        applications_url = self.base + "/api/v1/applications/"
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            page = self.open_page(browser, {"saved": "1"}, viewport={"width": 375, "height": 812})
+            expect(page.get_by_text("로그인하면 저장한 관심 공고를 볼 수 있어요.")).to_be_visible()
+            page.get_by_role("button", name="로그인", exact=True).click()
+            page.locator("#login-username").fill("bookmark-owner")
+            page.locator("#login-password").fill("CareerZip!2026-long")
+            page.get_by_role("button", name="로그인", exact=True).click()
+            expect(page.get_by_text("저장한 관심 공고가 없어요.", exact=False)).to_be_visible()
+            page.get_by_role("button", name="전체 공고 보기", exact=True).click()
+            card = page.locator(".job").filter(has=page.get_by_role("link", name=posting.title, exact=True))
+            star = card.get_by_role("button", name="관심 공고", exact=True)
+            expect(star).to_have_attribute("aria-pressed", "false")
+            star.click()
+            expect(star).to_have_attribute("aria-pressed", "true")
+            self.assertEqual(page.request.get(applications_url).json()["count"], 0)
+
+            page.get_by_role("navigation", name="공고 목록 보기").get_by_role("link", name="관심 공고").click()
+            expect(page.locator(".job")).to_have_count(1)
+            expect(card).to_be_visible()
+            page.reload()
+            expect(star).to_have_attribute("aria-pressed", "true")
+            card.get_by_role("link", name="지원 관리에 추가").click()
+            expect(page.get_by_role("heading", name="지원 정보 확인", exact=True)).to_be_visible()
+            expect(page.locator("#app-company")).to_have_value(posting.organization)
+            expect(page.locator("#app-role")).to_have_value(posting.job_category)
+            page.get_by_role("button", name="등록", exact=True).click()
+            expect(page).to_have_url(re.compile(r"/applications/\d+$"))
+            self.assertEqual(page.request.get(applications_url).json()["results"][0]["job_posting_id"], posting.pk)
+
+            page.goto(self.base + "/jobs?saved=1")
+            card.get_by_role("link", name=posting.title, exact=True).click()
+            detail_star = page.get_by_role("button", name="관심 공고", exact=True)
+            expect(detail_star).to_have_attribute("aria-pressed", "true")
+            detail_star.click()
+            expect(detail_star).to_have_attribute("aria-pressed", "false")
+            page.get_by_role("link", name="← 관심 공고", exact=True).click()
+            expect(page.get_by_text("저장한 관심 공고가 없어요.", exact=False)).to_be_visible()
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
 
     def test_background_refresh_retry_and_out_of_order_responses(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
@@ -198,7 +244,7 @@ class JobFilterUITests(LiveServerTestCase):
                 else:
                     route.continue_()
             page.route("**/job-postings/?*", hold)
-            page.get_by_label("지역", exact=True).fill("서울")
+            page.get_by_role("combobox", name="지역", exact=True).select_option("서울")
             with page.expect_request(lambda r: "/job-postings/?" in r.url):
                 page.get_by_role("button", name="검색", exact=True).click()
             page.get_by_label("상태", exact=True).select_option("upcoming")

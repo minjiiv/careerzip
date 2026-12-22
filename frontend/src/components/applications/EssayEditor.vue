@@ -7,7 +7,8 @@ const props = defineProps({
   // [{ id, title }]
   usedExperiences: { type: Array, default: () => [] },
   errors: { type: Object, default: () => ({}) },
-  dirty: { type: Boolean, default: false },
+  draftStatus: { type: String, default: '' },
+  locked: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
 })
 const emit = defineEmits(['save', 'remove-experience'])
@@ -25,7 +26,7 @@ const fieldError = (name) => props.errors[name]
 
 <template>
   <form class="panel" novalidate @submit.prevent="emit('save')">
-    <fieldset :disabled="busy">
+    <fieldset :disabled="busy || locked">
       <div class="mb-3">
         <label for="essay-question" class="form-label">
           문항 <span class="text-danger">*</span>
@@ -79,7 +80,7 @@ const fieldError = (name) => props.errors[name]
         </div>
       </div>
       <div class="d-flex justify-content-end align-items-center gap-3">
-        <span v-if="dirty" class="text-muted-cz small">저장하지 않은 내용이 있어요.</span>
+        <span v-if="draftStatus" class="text-muted-cz small" role="status">{{ draftStatus }}</span>
         <button type="submit" class="btn btn-dark">{{ busy ? '저장 중…' : '저장' }}</button>
       </div>
     </fieldset>

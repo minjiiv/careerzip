@@ -23,9 +23,10 @@
 | 필수 | GET / PATCH / DELETE | `/applications/{id}/essays/{essay_id}/` | 문항 상세·수정·삭제 | PATCH {question,draft,experience_ids} → 자소서 객체, DELETE 204 | 본인 |
 | 필수 | POST | `/applications/{id}/essay-matches/` | 문항별 경험 매칭 | {essay_id} → {required_skills,matches:[{experience_id,reason,direction,keywords,duplicate}]} (200) | 본인 |
 | 심화 | POST | `/applications/{id}/essay-feedback/` | 자소서 AI 첨삭 | {essay_id,draft} → {summary,strengths,improvements:[{issue,suggestion}],rewrites:[{before,after}]} (200). 화면의 초안(20~5,000자)과 저장된 문항으로 첨삭하며 결과는 저장하지 않음. 초안에 없는 문장을 고친 예시는 제외 | 본인 |
-| 필수 | GET | `/job-postings/` | 공고 목록·검색 | ?q=&status=&region=&career=&job_category= → {count,as_of,last_synced_at,results:[{id,title,organization,job_category,region,career,deadline,status}]} | 공개 |
+| 필수 | GET | `/job-postings/` | 공고 목록·검색 | ?q=&status=&region=&career=&job_category=&saved=1 → {count,as_of,last_synced_at,results:[{id,title,organization,job_category,region,career,deadline,status,is_bookmarked}]} | 공개, `saved=1`은 로그인 필요 |
 | 보완 | GET / POST | `/job-postings/refresh/` | 잡알리오 갱신 상태 확인·요청 | 없음 → {status,last_synced_at}. POST는 CSRF 필요. 최근 1분 갱신 결과를 재사용 | 공개 |
-| 필수 | GET | `/job-postings/{id}/` | 공고 상세 | 없음 → {id,title,organization,job_category,region,career,open_date,deadline,status,source_url} | 공개 |
+| 필수 | GET | `/job-postings/{id}/` | 공고 상세 | 없음 → {id,title,organization,job_category,region,career,open_date,deadline,status,source_url,is_bookmarked} | 공개 |
+| 추가 | PUT / DELETE | `/job-postings/{id}/bookmark/` | 내 관심 공고 저장·해제 | 없음 → {is_bookmarked}. 같은 요청을 반복해도 저장 항목은 하나만 유지 | 로그인 및 CSRF 필요 |
 | 필수 | GET | `/job-posting-recommendations/` | 맞춤형 공고 추천 | 없음 → {results:[{id,title,score,matched_keywords}],needs_profile} | 세션 |
 | 권장 | GET | `/dashboard/` | 통계와 임박 마감 | 없음 → {totals,stage_rates,stage_counts,role_counts,skills,experience_usage,upcoming} | 본인 |
 | 심화 | GET / POST | `/strategy-reports/` | 리포트 이력·생성 | POST {} → {id,metrics,advice:[{title,action,evidence}],created_at}. 지원 1건 이상 필요 | 본인 |
