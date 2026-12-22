@@ -23,3 +23,5 @@ export const deleteEssay = (appId, essayId) =>
   client.delete(`/applications/${appId}/essays/${essayId}/`)
 export const requestEssayMatches = (appId, essayId) =>
   client.post(`/applications/${appId}/essay-matches/`, { essay_id: essayId })
+export const requestEssayFeedback = (appId, essayId, draft) =>
+  client.post(`/applications/${appId}/essay-feedback/`, { essay_id: essayId, draft })

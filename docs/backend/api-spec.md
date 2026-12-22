@@ -22,6 +22,7 @@
 | 필수 | GET / POST | `/applications/{id}/essays/` | 문항 목록·등록 | POST {question,draft,experience_ids} → 자소서 객체 | 본인 |
 | 필수 | GET / PATCH / DELETE | `/applications/{id}/essays/{essay_id}/` | 문항 상세·수정·삭제 | PATCH {question,draft,experience_ids} → 자소서 객체, DELETE 204 | 본인 |
 | 필수 | POST | `/applications/{id}/essay-matches/` | 문항별 경험 매칭 | {essay_id} → {required_skills,matches:[{experience_id,reason,direction,keywords,duplicate}]} (200) | 본인 |
+| 심화 | POST | `/applications/{id}/essay-feedback/` | 자소서 AI 첨삭 | {essay_id,draft} → {summary,strengths,improvements:[{issue,suggestion}],rewrites:[{before,after}]} (200). 화면의 초안(20~5,000자)과 저장된 문항으로 첨삭하며 결과는 저장하지 않음. 초안에 없는 문장을 고친 예시는 제외 | 본인 |
 | 필수 | GET | `/job-postings/` | 공고 목록·검색 | ?q=&status=&region=&career=&job_category= → {count,as_of,last_synced_at,results:[{id,title,organization,job_category,region,career,deadline,status}]} | 공개 |
 | 보완 | GET / POST | `/job-postings/refresh/` | 잡알리오 갱신 상태 확인·요청 | 없음 → {status,last_synced_at}. POST는 CSRF 필요. 최근 1분 갱신 결과를 재사용 | 공개 |
 | 필수 | GET | `/job-postings/{id}/` | 공고 상세 | 없음 → {id,title,organization,job_category,region,career,open_date,deadline,status,source_url} | 공개 |
@@ -77,6 +78,13 @@
 {"required_skills":["협업"],"matches":[{"experience_id":1,"reason":"문항 요구 역량과 경험의 관련성","direction":"실제 행동과 결과 중심 서술","keywords":["협업"],"duplicate":false}]}
 ```
 200: 본인 경험만 최대 3개. 결과 ID 검증 후 반환. 추천은 초안 저장과 분리; 실제 사용 경험은 Essay POST/PATCH의 experience_ids로 저장.
+
+### 자기소개서 AI 첨삭 — POST /api/v1/applications/1/essay-feedback/
+요청: `{"essay_id":3,"draft":"저장하지 않은 초안도 보낼 수 있습니다."}`
+```json
+{"summary":"문항 의도에 맞는 경험을 골랐습니다.","strengths":["행동이 구체적임"],"improvements":[{"issue":"결과가 짧음","suggestion":"결과와 배운 점을 덧붙이기"}],"rewrites":[{"before":"초안의 한 문장","after":"고친 문장"}]}
+```
+200: 잘한 점 1~3개, 고칠 점 1~3개, 고친 문장 0~2개. 회사·직무·인재상·문항·초안만 GMS에 보낸다. 초안은 저장하지 않으며 400(초안 20자 미만·5,000자 초과), 404(다른 사용자의 문항), 502/504(AI 오류·시간 초과)를 반환한다.
 
 ### 채용공고 추천 — GET /api/v1/job-posting-recommendations/
 ```json

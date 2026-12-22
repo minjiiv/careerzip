@@ -1,12 +1,13 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { createApplication, fetchApplications } from '@/api/applications'
+import { createApplication, fetchApplications, fetchStages } from '@/api/applications'
 import { useQuerySync } from '@/composables/useQuerySync'
 import { useToastStore } from '@/stores/toast'
-import { APPLICATION_STATUS } from '@/utils/constants'
-import { dDay, deadlineTone, formatDate } from '@/utils/date'
+import { APPLICATION_STATUS, labelOf } from '@/utils/constants'
+import { dDay, deadlineTone, formatDate, toLocalInput } from '@/utils/date'
 import { parseError } from '@/utils/errors'
+import ApplicationCalendar from '@/components/applications/ApplicationCalendar.vue'
 import ApplicationForm from '@/components/applications/ApplicationForm.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FolderArt from '@/components/common/FolderArt.vue'
@@ -18,7 +19,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
-const { state: filters, apply } = useQuerySync({ status: '', page: '1' })
+const { state: filters, apply } = useQuerySync({ status: '', page: '1', view: '', month: '' })
 
 const items = ref([])
 const count = ref(0)
@@ -30,6 +31,74 @@ const formBusy = ref(false)
 const formErrors = ref({})
 
 const today = () => formatDate(new Date())
+
+const isCalendar = computed(() => filters.view === 'calendar')
+const calendarMonth = computed(() =>
+  /^\d{4}-(0[1-9]|1[0-2])$/.test(filters.month) ? filters.month : today().slice(0, 7),
+)
+const events = ref([])
+let calendarStatus = null // 달력 일정을 불러온 상태 필터. 달만 바꿀 때는 다시 불러오지 않는다.
+
+// 전형 단계별 일정 색. 마감은 분홍으로 따로 표시한다.
+const STAGE_TONE = { document: 'blue', written: 'yellow', interview: 'green', final: 'gray' }
+
+async function fetchAll(fetchPage) {
+  const all = []
+  for (let page = 1; ; page += 1) {
+    const { data } = await fetchPage({ page })
+    all.push(...data.results)
+    if (!data.next) return all
+  }
+}
+
+// 지원 건마다 전형 일정을 불러오되 한 번에 5건씩만 요청한다.
+async function stagesOf(apps) {
+  const result = []
+  for (let i = 0; i < apps.length; i += 5) {
+    const chunk = apps.slice(i, i + 5)
+    result.push(...(await Promise.all(chunk.map((app) => fetchAll((p) => fetchStages(app.id, p))))))
+  }
+  return result
+}
+
+async function loadCalendar() {
+  loading.value = true
+  try {
+    const params = filters.status ? { status: filters.status } : {}
+    const apps = await fetchAll((p) => fetchApplications({ ...params, ...p }))
+    const stages = await stagesOf(apps)
+    const list = []
+    apps.forEach((app, index) => {
+      const to = `/applications/${app.id}`
+      const title = `${app.company} · ${app.role}`
+      if (app.deadline) {
+        list.push({ key: `d${app.id}`, date: app.deadline, tone: 'pink', label: '마감', title, to })
+      }
+      for (const stage of stages[index]) {
+        if (!stage.scheduled_at) continue
+        const [date, time] = toLocalInput(stage.scheduled_at).split('T')
+        const label = labelOf('stage', stage.stage)
+        const tone = STAGE_TONE[stage.stage] ?? 'gray'
+        list.push({ key: `s${stage.id}`, date, time, tone, label, title, to })
+      }
+    })
+    events.value = list.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+    count.value = apps.length
+    calendarStatus = filters.status
+  } catch (error) {
+    toast.error(parseError(error).message)
+  } finally {
+    loading.value = false
+  }
+}
+
+function refresh() {
+  if (!isCalendar.value) {
+    calendarStatus = null
+    return load()
+  }
+  if (calendarStatus !== filters.status) return loadCalendar()
+}
 
 async function load() {
   loading.value = true
@@ -47,7 +116,7 @@ async function load() {
   }
 }
 
-watch(() => route.query, load, { immediate: true })
+watch(() => route.query, refresh, { immediate: true })
 
 function openForm() {
   formErrors.value = {}
@@ -83,28 +152,54 @@ async function onCreate(payload) {
     <template #art><FolderArt item="calendar" /></template>
   </PageBanner>
 
-  <ul class="nav nav-pills gap-1 mb-4" aria-label="진행 상태 필터">
-    <li class="nav-item">
+  <div class="toolbar mb-4">
+    <ul class="nav nav-pills gap-1" aria-label="진행 상태 필터">
+      <li class="nav-item">
+        <button
+          type="button"
+          :class="['nav-link', { active: !filters.status }]"
+          @click="apply({ status: '', page: '1' })"
+        >
+          전체
+        </button>
+      </li>
+      <li v-for="s in APPLICATION_STATUS" :key="s.value" class="nav-item">
+        <button
+          type="button"
+          :class="['nav-link', { active: filters.status === s.value }]"
+          @click="apply({ status: s.value, page: '1' })"
+        >
+          {{ s.label }}
+        </button>
+      </li>
+    </ul>
+    <div class="btn-group view-switch" role="group" aria-label="보기 방식">
       <button
         type="button"
-        :class="['nav-link', { active: !filters.status }]"
-        @click="apply({ status: '', page: '1' })"
+        :class="['btn', 'btn-sm', isCalendar ? 'btn-outline-dark' : 'btn-dark']"
+        :aria-pressed="!isCalendar"
+        @click="apply({ view: '', month: '', page: '1' })"
       >
-        전체
+        목록
       </button>
-    </li>
-    <li v-for="s in APPLICATION_STATUS" :key="s.value" class="nav-item">
       <button
         type="button"
-        :class="['nav-link', { active: filters.status === s.value }]"
-        @click="apply({ status: s.value, page: '1' })"
+        :class="['btn', 'btn-sm', isCalendar ? 'btn-dark' : 'btn-outline-dark']"
+        :aria-pressed="isCalendar"
+        @click="apply({ view: 'calendar', page: '1' })"
       >
-        {{ s.label }}
+        달력
       </button>
-    </li>
-  </ul>
+    </div>
+  </div>
 
   <LoadingSkeleton v-if="loading" />
+  <ApplicationCalendar
+    v-else-if="isCalendar"
+    :month="calendarMonth"
+    :events="events"
+    @change-month="(month) => apply({ month })"
+  />
   <EmptyState
     v-else-if="!items.length && filters.status"
     message="이 상태의 지원 건이 없어요."
@@ -174,6 +269,16 @@ async function onCreate(payload) {
 </template>
 
 <style scoped>
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.view-switch {
+  margin-left: auto;
+}
 /* 줄마다 떨어진 카드로 보이게 한다. */
 .table {
   border-collapse: separate;

@@ -6,6 +6,7 @@ import {
   deleteEssay,
   fetchApplication,
   fetchEssays,
+  requestEssayFeedback,
   requestEssayMatches,
   updateEssay,
 } from '@/api/applications'
@@ -14,6 +15,7 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
 import EssayEditor from '@/components/applications/EssayEditor.vue'
+import EssayFeedback from '@/components/applications/EssayFeedback.vue'
 import EssayMatchList from '@/components/applications/EssayMatchList.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import FolderArt from '@/components/common/FolderArt.vue'
@@ -42,6 +44,12 @@ const matching = ref(false)
 const matchError = ref('')
 const matchResult = ref(null)
 let matchToken = 0 // 문항을 바꾼 뒤 늦게 도착한 추천은 버린다.
+
+const reviewing = ref(false)
+const feedbackError = ref('')
+const feedback = ref(null)
+const feedbackDraft = ref('') // 첨삭받을 때 보낸 초안
+let feedbackToken = 0
 
 const dirty = computed(
   () =>
@@ -81,6 +89,22 @@ const blockedReason = computed(() => {
   return ''
 })
 
+// 첨삭은 저장된 문항과 지금 화면의 초안으로 받는다.
+const feedbackBlocked = computed(() => {
+  if (selectedId.value === null) return '문항을 저장하면 첨삭받을 수 있어요.'
+  if (form.question.trim() !== saved.value.question.trim()) {
+    return '바뀐 문항을 저장한 뒤 첨삭받을 수 있어요.'
+  }
+  if ([...form.draft.trim()].length < 20) return '초안을 20자 이상 쓰면 첨삭받을 수 있어요.'
+  return ''
+})
+const feedbackStale = computed(() => !!feedback.value && form.draft !== feedbackDraft.value)
+const applicableRewrites = computed(() =>
+  (feedback.value?.rewrites ?? []).flatMap((item, index) =>
+    form.draft.includes(item.before) ? [index] : [],
+  ),
+)
+
 async function fetchAll(fetchPage) {
   const all = []
   for (let page = 1; ; page += 1) {
@@ -97,6 +121,13 @@ function resetMatches() {
   matchResult.value = null
 }
 
+function resetFeedback() {
+  feedbackToken += 1
+  reviewing.value = false
+  feedbackError.value = ''
+  feedback.value = null
+}
+
 function fillForm(essay) {
   const { question, draft, experience_ids } = essay ?? blank()
   Object.assign(form, { question, draft, experience_ids: [...experience_ids] })
@@ -107,6 +138,7 @@ function fillForm(essay) {
 
 function openEssay(essay) {
   resetMatches()
+  resetFeedback()
   fillForm(essay)
 }
 
@@ -136,7 +168,10 @@ async function load() {
   }
 }
 watch(() => route.params.id, load, { immediate: true })
-onBeforeUnmount(resetMatches)
+onBeforeUnmount(() => {
+  resetMatches()
+  resetFeedback()
+})
 
 // 서버는 삭제된 경험을 번호로만 알려주므로 제목으로 바꿔 안내한다.
 async function deletedExperienceMessage() {
@@ -169,7 +204,10 @@ async function onSave() {
       const { data } = await updateEssay(app.value.id, selectedId.value, payload)
       essays.value = essays.value.map((essay) => (essay.id === data.id ? data : essay))
       // 문항이 바뀌면 이전 문항으로 받은 추천은 맞지 않는다.
-      if (data.question !== saved.value.question) resetMatches()
+      if (data.question !== saved.value.question) {
+        resetMatches()
+        resetFeedback()
+      }
       fillForm(data)
     }
     toast.success('자기소개서를 저장했어요.')
@@ -216,6 +254,33 @@ async function onRequestMatches() {
   } finally {
     if (token === matchToken) matching.value = false
   }
+}
+
+async function onRequestFeedback() {
+  if (reviewing.value || feedbackBlocked.value) return
+  const token = ++feedbackToken
+  const draft = form.draft
+  reviewing.value = true
+  feedbackError.value = ''
+  try {
+    const { data } = await requestEssayFeedback(app.value.id, selectedId.value, draft)
+    if (token !== feedbackToken) return
+    feedback.value = data
+    feedbackDraft.value = draft
+  } catch (error) {
+    if (token !== feedbackToken) return
+    const parsed = parseError(error)
+    feedbackError.value = parsed.fields.draft ?? parsed.message
+    toast.error(feedbackError.value)
+  } finally {
+    if (token === feedbackToken) reviewing.value = false
+  }
+}
+
+// 고친 문장을 초안에 넣는다. 저장은 사용자가 직접 한다.
+function applyRewrite(index) {
+  const { before, after } = feedback.value.rewrites[index]
+  if (form.draft.includes(before)) form.draft = form.draft.replace(before, after)
 }
 
 function useExperience(id) {
@@ -303,6 +368,17 @@ function removeExperience(id) {
         @request="onRequestMatches"
         @use="useExperience"
         @register="router.push({ name: 'experiences' })"
+      />
+      <EssayFeedback
+        :result="feedback"
+        :blocked-reason="feedbackBlocked"
+        :stale="feedbackStale"
+        :applicable="applicableRewrites"
+        :loading="reviewing"
+        :error="feedbackError"
+        :busy="saving"
+        @request="onRequestFeedback"
+        @apply="applyRewrite"
       />
     </section>
   </div>
