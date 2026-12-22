@@ -4,10 +4,11 @@ from rest_framework import generics, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .ai import generate_interview_questions, match_experiences
+from .ai import generate_interview_questions, match_experiences, review_essay
 from .models import Application, StageRecord, Essay
 from .serializers import (
     ApplicationSerializer, StageRecordSerializer, EssaySerializer, EssayMatchRequestSerializer,
+    EssayFeedbackRequestSerializer,
     InterviewNoteSerializer, InterviewQuestionSetSerializer, InterviewQuestionsRequestSerializer,
 )
 
@@ -83,6 +84,16 @@ class EssayMatches(OwnedApplicationMixin, APIView):
         serializer.is_valid(raise_exception=True)
         essay = get_object_or_404(Essay, application=self.application, pk=serializer.validated_data["essay_id"])
         return Response(match_experiences(self.application, essay))
+
+
+class EssayFeedback(OwnedApplicationMixin, APIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, application_id):
+        serializer = EssayFeedbackRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        essay = get_object_or_404(Essay, application=self.application, pk=serializer.validated_data["essay_id"])
+        return Response(review_essay(self.application, essay, serializer.validated_data["draft"]))
 
 
 class InterviewNoteListCreate(OwnedApplicationMixin, generics.ListCreateAPIView):

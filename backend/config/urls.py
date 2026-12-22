@@ -5,7 +5,7 @@ from rest_framework.routers import SimpleRouter
 from accounts import views as accounts
 from applications.views import (
     ApplicationViewSet, StageDetail, StageListCreate, EssayListCreate, EssayDetail, EssayMatches,
-    InterviewNoteDetail, InterviewNoteListCreate, InterviewQuestionSetListCreate,
+    EssayFeedback, InterviewNoteDetail, InterviewNoteListCreate, InterviewQuestionSetListCreate,
 )
 from careers.views import JobPostingViewSet, recommendations
 from community.views import CommentDetail, CommentListCreate, PostViewSet
@@ -34,6 +34,7 @@ api_patterns = [
     path("applications/<int:application_id>/essays/", EssayListCreate.as_view()),
     path("applications/<int:application_id>/essays/<int:essay_id>/", EssayDetail.as_view()),
     path("applications/<int:application_id>/essay-matches/", EssayMatches.as_view()),
+    path("applications/<int:application_id>/essay-feedback/", EssayFeedback.as_view()),
     path("applications/<int:application_id>/interview-notes/", InterviewNoteListCreate.as_view()),
     path("applications/<int:application_id>/interview-notes/<int:note_id>/", InterviewNoteDetail.as_view()),
     path("applications/<int:application_id>/interview-question-sets/", InterviewQuestionSetListCreate.as_view()),

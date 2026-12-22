@@ -58,6 +58,16 @@ class EssayMatchRequestSerializer(serializers.Serializer):
     essay_id = serializers.IntegerField(min_value=1)
 
 
+class EssayFeedbackRequestSerializer(serializers.Serializer):
+    essay_id = serializers.IntegerField(min_value=1)
+    # 저장하지 않은 초안도 첨삭할 수 있게 화면의 초안을 받는다.
+    draft = serializers.CharField(min_length=20, max_length=5000, error_messages={
+        "blank": "초안을 입력해 주세요.",
+        "min_length": "초안을 20자 이상 써 주세요.",
+        "max_length": "초안은 5,000자까지 첨삭할 수 있어요.",
+    })
+
+
 class InterviewNoteSerializer(serializers.ModelSerializer):
     class Meta:
         model = InterviewNote
