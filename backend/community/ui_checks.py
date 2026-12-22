@@ -19,7 +19,7 @@ from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
 from careers.models import JobPosting
-from applications.models import Application
+from applications.models import Application, Essay
 from .models import Comment, Post
 
 
@@ -317,10 +317,11 @@ class JobsCommunityUITests(LiveServerTestCase):
 
     def test_home_upcoming_includes_older_pages_and_uses_local_calendar_date(self):
         today = timezone.localdate()
-        Application.objects.create(
+        nearest = Application.objects.create(
             owner=self.author, company="오래된 등록 임박 지원", role="개발",
             deadline=today + timedelta(days=1),
         )
+        Essay.objects.create(application=nearest, question="지원 동기", draft="작성 중인 지원 동기")
         for index in range(20):
             Application.objects.create(
                 owner=self.author, company=f"나중 마감 {index}", role="개발",
@@ -335,17 +336,29 @@ class JobsCommunityUITests(LiveServerTestCase):
             page.clock.install(time=datetime.combine(today, clock_time(0, 30), ZoneInfo("Asia/Seoul")))
             self.login(page, "ui-author")
             page.goto(self.base + "/")
-            expect(page.get_by_role("link", name="오래된 등록 임박 지원 · 개발", exact=True)).to_be_visible()
-            expect(page.get_by_role("link", name="어제 마감 지원 · 개발", exact=True)).to_have_count(0)
-            expect(page.locator('a[href^="/applications/"]')).to_have_count(5)
+            upcoming = page.get_by_role("region", name="마감 임박 지원", exact=True)
+            rows = upcoming.get_by_role("listitem")
+            expect(rows).to_have_count(5)
+            expect(rows.first.get_by_role("heading")).to_have_text("오래된 등록 임박 지원 · 개발")
+            expect(upcoming.get_by_role("heading", name="어제 마감 지원 · 개발")).to_have_count(0)
+            expect(upcoming.get_by_role("link", name="자소서 열기", exact=True)).to_have_count(1)
+            rows.first.get_by_role("link", name="자소서 열기", exact=True).click()
+            expect(page).to_have_url(self.base + f"/applications/{nearest.pk}/essays")
+            expect(page.get_by_label("초안", exact=True)).to_have_value("작성 중인 지원 동기")
+            page.goto(self.base + "/")
+            rows.first.get_by_role("link", name="지원 상세 · 오래된 등록 임박 지원 · 개발", exact=True).click()
+            expect(page).to_have_url(self.base + f"/applications/{nearest.pk}")
+            page.goto(self.base + "/")
+            upcoming.get_by_role("link", name="전체 일정").click()
+            expect(page).to_have_url(self.base + "/applications?view=calendar")
+            page.goto(self.base + "/")
             page.route("**/api/v1/applications/?page=2", lambda route: route.abort())
             page.reload()
-            upcoming = page.get_by_role("region", name="마감 임박 지원", exact=True)
             expect(upcoming.get_by_role("alert")).to_contain_text("서버에 연결할 수 없어요.")
             expect(upcoming.get_by_text("다가오는 마감이 없어요.")).to_have_count(0)
             page.unroute("**/api/v1/applications/?page=2")
             upcoming.get_by_role("button", name="지원 일정 다시 시도").click()
-            expect(upcoming.get_by_role("link", name="오래된 등록 임박 지원 · 개발", exact=True)).to_be_visible()
+            expect(rows.first.get_by_role("heading")).to_have_text("오래된 등록 임박 지원 · 개발")
             page.goto(self.base + "/applications")
             expired = page.get_by_role("row").filter(has=page.get_by_role("link", name="어제 마감 지원", exact=True))
             expect(expired.locator(".text-danger")).to_have_count(0)
