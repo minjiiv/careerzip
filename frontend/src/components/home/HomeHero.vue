@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { growthOf } from '@/utils/goals'
 import FolderMascot from '@/components/common/FolderMascot.vue'
 import HillScene from '@/components/common/HillScene.vue'
+import AptitudeFloat from '@/components/home/AptitudeFloat.vue'
 import GoalGauge from '@/components/goals/GoalGauge.vue'
 import GrowthCharacter from '@/components/goals/GrowthCharacter.vue'
 
@@ -22,6 +23,7 @@ const growth = computed(() => growthOf(props.points))
   <section class="hero full-bleed tone-green">
     <HillScene />
     <div class="edge inner">
+      <AptitudeFloat v-if="loggedIn" />
       <div class="text">
         <h1>나의 경험을 <br />하나의 취업 자산으로</h1>
         <p class="lead">지금까지의 경험을 정리하고, 지원과 자소서로 연결해 보세요.</p>
