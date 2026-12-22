@@ -55,26 +55,57 @@ F1305 서비스 배포는 선택 사항이며 현재 미배포입니다. 아래 
 
 ## 실행
 
-Python 3.11 이상, Node.js 20 이상을 사용합니다. 이번 정리에서 확인한 환경은 Python 3.12.7과 Node 24.18.0입니다.
+Python 3.11 이상을 사용하고 Node.js는 24.x를 권장합니다. 실행을 확인한 버전은 Python 3.12.7과 Node.js 24.18.0입니다.
 
-저장소 루트에서 백엔드를 실행합니다.
+Windows에서 `13-pjt` 폴더를 열고 터미널을 두 개 사용합니다. 사용 중인 셸에 맞는 명령을 실행합니다.
+
+### PowerShell
+
+**터미널 1 · Django 백엔드**
 
 ```powershell
+# 처음 설치할 때
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+
+# 백엔드를 켤 때
 .\.venv\Scripts\python.exe backend/manage.py migrate
 .\.venv\Scripts\python.exe backend/manage.py runserver 127.0.0.1:8000
 ```
 
-별도 터미널에서 프론트엔드를 실행합니다.
+**터미널 2 · Vue 프론트엔드**
 
 ```powershell
 cd frontend
-npm.cmd ci
+npm.cmd ci  # 처음 설치할 때 또는 package-lock.json이 바뀌었을 때
 npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-접속: **http://127.0.0.1:5173**. Vite가 `/api`를 Django 8000번 포트로 전달합니다. 가입 후 프로필 → 경험 → 공고 → 지원 → 자소서 순으로 사용할 수 있습니다.
+### Git Bash
+
+**터미널 1 · Django 백엔드**
+
+```bash
+# 처음 설치할 때
+python -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+
+# 백엔드를 켤 때
+./.venv/Scripts/python.exe backend/manage.py migrate
+./.venv/Scripts/python.exe backend/manage.py runserver 127.0.0.1:8000
+```
+
+**터미널 2 · Vue 프론트엔드**
+
+```bash
+cd frontend
+npm ci  # 처음 설치할 때 또는 package-lock.json이 바뀌었을 때
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+두 터미널을 켜 둔 채 브라우저에서 [http://127.0.0.1:5173](http://127.0.0.1:5173)에 접속합니다. Vite가 `/api` 요청을 Django 8000번 포트로 전달합니다. 화면은 열리지만 로그인에서 서버 연결 오류가 뜨면 터미널 1에서 Django가 `127.0.0.1:8000`에 떠 있는지 확인합니다. Git Bash에서 Python 경로에 `command not found`가 뜨면 `13-pjt` 폴더에서 슬래시(`/`)가 들어간 위 경로를 사용했는지 확인합니다.
+
+가입 후 프로필 → 경험 → 공고 → 지원 → 자소서 순으로 사용할 수 있습니다.
 
 ### 환경변수
 
