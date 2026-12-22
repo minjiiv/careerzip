@@ -138,6 +138,16 @@ AI 키 없이 회원·기록 CRUD·fixture 조회·규칙 기반 공고 추천�
 
 출처, 이용 범위, 원천 565 ID에서 529건을 선택한 보수적 중복 기준, 재생성·검증 방법은 [데이터 문서](data/README.md)와 [검증 보고서](data/job_fixture_report.json)에 있습니다. 원본 수집본 `data/job_postings_partial.json`은 Django fixture 형식이 아닙니다.
 
+### 발표 시연 계정
+
+어느 컴퓨터에서나 같은 계정으로 시연할 수 있도록 migrate 후 아래 명령을 실행합니다. 기존 DB에서도 실행할 수 있습니다.
+
+```powershell
+.\.venv\Scripts\python.exe backend/manage.py seed_demo
+```
+
+아이디 `demo` / 비밀번호 `careerzip2026!`로 로그인합니다. 프로필, 경험 4건(STAR 분석 2건), 지원 3건(전형 기록·자소서·면접 복기 포함)이 만들어지며, 날짜는 실행한 날 기준입니다. 모든 기록은 `[시연]`이 붙은 **가상 데이터**이고 공고 데이터는 바꾸지 않습니다. 다시 실행하면 `demo` 계정의 기록만 지우고 처음 상태로 되돌리므로 리허설 후 초기화에도 사용합니다.
+
 ## 구조와 설계
 
 ```text
