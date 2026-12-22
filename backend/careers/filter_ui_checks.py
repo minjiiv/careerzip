@@ -111,10 +111,10 @@ class JobFilterUITests(LiveServerTestCase):
             # A shared URL can put keys in any order; it must still fetch results.
             page.goto(self.base + "/jobs?" + urlencode({"page": "2", **dict(reversed(list(conditions.items())))}))
             expect(page.locator(".job")).to_have_count(5)
-            page.get_by_label("지역", exact=True).fill(" 서울 ")
+            page.get_by_role("combobox", name="지역", exact=True).select_option("서울")
             # Editing does not apply until Enter or the search button.
             expect(page.locator(".job")).to_have_count(5)
-            page.get_by_label("지역", exact=True).press("Enter")
+            page.get_by_role("button", name="검색", exact=True).click()
             expect(page.get_by_text("조건에 맞는 공고가 없어요.", exact=True)).to_be_visible()
             self.assertNotIn("page=", page.url)
             expect(page.get_by_label("지역", exact=True)).to_have_value("서울")
@@ -145,6 +145,7 @@ class JobFilterUITests(LiveServerTestCase):
                 expect(page.get_by_role("heading", name="조건에 맞는 공고", exact=True)).to_be_visible()
             page.goto(self.base + "/jobs?region=없는지역")
             expect(page.get_by_text("조건에 맞는 공고가 없어요.", exact=True)).to_be_visible()
+            expect(page.get_by_role("combobox", name="지역", exact=True)).to_have_value("없는지역")
             page.get_by_role("button", name="필터 초기화", exact=True).click()
             expect(page.locator(".job")).to_have_count(20)
             for query in ("status=invalid&page=-1", "status=open&status=closed&region=a&region=b&page=NaN", "page=999999999999999999999"):
@@ -160,7 +161,8 @@ class JobFilterUITests(LiveServerTestCase):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             page = self.open_page(browser, viewport={"width": 375, "height": 812})
             page.get_by_label("상태", exact=True).select_option("open")
-            for label, value in (("지역", " 부산 "), ("경력", " 신입 "), ("직종", " 전산 ")):
+            page.get_by_role("combobox", name="지역", exact=True).select_option("부산")
+            for label, value in (("경력", " 신입 "), ("직종", " 전산 ")):
                 page.get_by_label(label, exact=True).fill(value)
             page.get_by_label("공고 검색", exact=True).fill(" 개발 ")
             with page.expect_response(lambda r: "/job-postings/?" in r.url and "region=" in r.url) as response:
@@ -198,7 +200,7 @@ class JobFilterUITests(LiveServerTestCase):
                 else:
                     route.continue_()
             page.route("**/job-postings/?*", hold)
-            page.get_by_label("지역", exact=True).fill("서울")
+            page.get_by_role("combobox", name="지역", exact=True).select_option("서울")
             with page.expect_request(lambda r: "/job-postings/?" in r.url):
                 page.get_by_role("button", name="검색", exact=True).click()
             page.get_by_label("상태", exact=True).select_option("upcoming")

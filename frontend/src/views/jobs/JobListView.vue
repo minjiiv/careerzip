@@ -23,8 +23,27 @@ const statusLabels = {
   closed: '마감',
   unknown: '상태 미상',
 }
+const regions = [
+  '서울',
+  '부산',
+  '대구',
+  '인천',
+  '광주',
+  '대전',
+  '울산',
+  '세종',
+  '경기',
+  '강원',
+  '충북',
+  '충남',
+  '전북',
+  '전남',
+  '경북',
+  '경남',
+  '제주',
+  '해외',
+]
 const textFields = [
-  { key: 'region', label: '지역', example: '예: 부산' },
   { key: 'career', label: '경력', example: '예: 신입' },
   { key: 'job_category', label: '직종', example: '예: 개발' },
 ]
@@ -244,6 +263,19 @@ watch(
             </option>
           </select>
         </div>
+        <div>
+          <label for="job-region" class="form-label">지역</label>
+          <select id="job-region" v-model="draft.region" class="form-select">
+            <option value="">전체</option>
+            <option
+              v-if="filters.region && !regions.includes(filters.region)"
+              :value="filters.region"
+            >
+              {{ filters.region }}
+            </option>
+            <option v-for="region in regions" :key="region" :value="region">{{ region }}</option>
+          </select>
+        </div>
         <div v-for="field in textFields" :key="field.key">
           <label :for="`job-${field.key}`" class="form-label">{{ field.label }}</label>
           <input
@@ -257,7 +289,7 @@ watch(
         </div>
       </div>
       <p id="job-filter-help" class="small text-muted-cz mb-0">
-        지역·경력·직종은 입력한 단어가 포함된 공고를 찾아요. 조건을 바꾼 뒤 검색을 눌러 적용하세요.
+        경력·직종은 입력한 단어가 포함된 공고를 찾아요. 조건을 바꾼 뒤 검색을 눌러 적용하세요.
       </p>
       <div class="d-flex gap-2 flex-wrap">
         <button class="btn btn-dark" type="submit">검색</button>
