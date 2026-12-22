@@ -1,12 +1,11 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchJobPostings, fetchJobRefreshStatus, refreshJobPostings } from '@/api/jobPostings'
-import { useQuerySync } from '@/composables/useQuerySync'
 import { useJobRecommendations } from '@/composables/useJobRecommendations'
 import { useAuthStore } from '@/stores/auth'
 import { parseError } from '@/utils/errors'
-import { dDay, deadlineTone, formatDate } from '@/utils/date'
+import { formatDate } from '@/utils/date'
 import RecommendationList from '@/components/jobs/RecommendationList.vue'
 import FolderArt from '@/components/common/FolderArt.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
@@ -16,7 +15,65 @@ import PaginationBar from '@/components/common/PaginationBar.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
-const { state: filters, apply } = useQuerySync({ q: '', page: '1' })
+const router = useRouter()
+const defaults = { q: '', status: '', region: '', career: '', job_category: '', page: '1' }
+const statusLabels = {
+  upcoming: '접수 예정',
+  open: '접수 중',
+  closed: '마감',
+  unknown: '상태 미상',
+}
+const textFields = [
+  { key: 'region', label: '지역', example: '예: 부산' },
+  { key: 'career', label: '경력', example: '예: 신입' },
+  { key: 'job_category', label: '직종', example: '예: 개발' },
+]
+function normalize(query) {
+  const value = { ...defaults }
+  for (const key of Object.keys(defaults)) {
+    if (typeof query[key] === 'string') value[key] = query[key].trim()
+  }
+  if (!Object.hasOwn(statusLabels, value.status)) value.status = ''
+  if (!/^[1-9]\d*$/.test(value.page) || !Number.isSafeInteger(Number(value.page))) value.page = '1'
+  return value
+}
+const filters = computed(() => normalize(route.query))
+const draft = reactive({ ...filters.value })
+const hasConditions = computed(() =>
+  Object.keys(defaults).some((key) => key !== 'page' && filters.value[key]),
+)
+function queryFor(value) {
+  return Object.fromEntries(Object.entries(value).filter(([key, entry]) => entry !== defaults[key]))
+}
+function apply(patch) {
+  return router.push({ query: queryFor(normalize({ ...filters.value, ...patch })) })
+}
+function submitFilters() {
+  const next = normalize({ ...draft, page: '1' })
+  Object.assign(draft, next)
+  if (JSON.stringify(next) === JSON.stringify(filters.value)) load()
+  else apply(next)
+}
+function resetFilters() {
+  Object.assign(draft, defaults)
+  if (JSON.stringify(filters.value) === JSON.stringify(defaults)) load()
+  else apply(defaults)
+}
+const asOf = ref(null)
+function daysRemaining(job) {
+  if (!asOf.value || !job.deadline) return null
+  return Math.round((Date.parse(job.deadline) - Date.parse(asOf.value)) / 86400000)
+}
+function countdown(job) {
+  if (job.status !== 'open') return statusLabels[job.status] || statusLabels.unknown
+  const days = daysRemaining(job)
+  return days === null || days < 0 ? statusLabels.open : days === 0 ? 'D-Day' : `D-${days}`
+}
+function jobTone(job) {
+  if (job.status !== 'open') return job.status === 'upcoming' ? 'yellow' : 'gray'
+  const days = daysRemaining(job)
+  return days === null || days < 0 ? 'gray' : days <= 3 ? 'pink' : days <= 7 ? 'yellow' : 'green'
+}
 const {
   results,
   needsProfile,
@@ -24,7 +81,6 @@ const {
   error: recommendationError,
   load: recommend,
 } = useJobRecommendations()
-const searchText = ref(filters.q)
 const items = ref([])
 const count = ref(0)
 const loading = ref(true)
@@ -53,7 +109,6 @@ let requestId = 0
 let polling
 let syncPolling
 let active = true
-let asOf = null
 let refreshing = false
 
 async function load({ background = false, refreshRecommendations = false } = {}) {
@@ -65,10 +120,15 @@ async function load({ background = false, refreshRecommendations = false } = {})
     error.value = ''
   }
   try {
-    const { data } = await fetchJobPostings({ search: filters.q || undefined, page: filters.page })
+    const { q, ...conditions } = filters.value
+    const params = Object.fromEntries(
+      Object.entries({ ...conditions, search: q }).filter(([, value]) => value !== ''),
+    )
+    const { data } = await fetchJobPostings(params)
     if (current !== requestId) return
-    const updated = asOf && (asOf !== data.as_of || lastSyncedAt.value !== data.last_synced_at)
-    asOf = data.as_of
+    const updated =
+      asOf.value && (asOf.value !== data.as_of || lastSyncedAt.value !== data.last_synced_at)
+    asOf.value = data.as_of
     lastSyncedAt.value = data.last_synced_at
     items.value = data.results
     count.value = data.count
@@ -76,7 +136,7 @@ async function load({ background = false, refreshRecommendations = false } = {})
     if (updated || refreshRecommendations) recommend({ background: true })
   } catch (cause) {
     if (current !== requestId) return
-    if (cause.response?.status === 404 && filters.page !== '1') return apply({ page: '1' })
+    if (cause.response?.status === 404 && filters.value.page !== '1') return apply({ page: '1' })
     if (!background) error.value = parseError(cause).message
   } finally {
     if (background) refreshing = false
@@ -138,14 +198,21 @@ onUnmounted(() => {
 })
 watch(
   () => route.query,
-  () => load(),
-  { immediate: true },
-)
-watch(
-  () => filters.q,
-  (q) => {
-    searchText.value = q
+  () => {
+    if (route.name !== 'jobs') return
+    const canonical = queryFor(filters.value)
+    // Query order has no meaning to Vue Router; compare values before replacing.
+    if (
+      Object.keys(route.query).length !== Object.keys(canonical).length ||
+      Object.entries(canonical).some(([key, value]) => route.query[key] !== value)
+    ) {
+      router.replace({ query: canonical })
+      return
+    }
+    Object.assign(draft, filters.value)
+    load()
   },
+  { immediate: true },
 )
 </script>
 
@@ -156,19 +223,48 @@ watch(
     description="제목·기관·직종·지역으로 찾고, 마음에 들면 지원 관리에 담아요."
     tone="yellow"
   >
-    <form
-      class="d-flex gap-2"
-      role="search"
-      @submit.prevent="apply({ q: searchText.trim(), page: '1' })"
-    >
-      <input
-        v-model="searchText"
-        class="form-control form-control-lg"
-        type="search"
-        aria-label="공고 검색"
-        placeholder="제목·기관·직종·지역 검색"
-      />
-      <button class="btn btn-dark btn-lg text-nowrap" type="submit">검색</button>
+    <form class="job-filters" role="search" @submit.prevent="submitFilters">
+      <div class="search-field">
+        <label for="job-search" class="form-label">공고 검색</label>
+        <input
+          id="job-search"
+          v-model="draft.q"
+          class="form-control"
+          type="search"
+          placeholder="제목·기관·직종·지역 검색"
+        />
+      </div>
+      <div class="filter-grid">
+        <div>
+          <label for="job-status" class="form-label">상태</label>
+          <select id="job-status" v-model="draft.status" class="form-select">
+            <option value="">전체</option>
+            <option v-for="(label, value) in statusLabels" :key="value" :value="value">
+              {{ label }}
+            </option>
+          </select>
+        </div>
+        <div v-for="field in textFields" :key="field.key">
+          <label :for="`job-${field.key}`" class="form-label">{{ field.label }}</label>
+          <input
+            :id="`job-${field.key}`"
+            v-model="draft[field.key]"
+            class="form-control"
+            type="text"
+            :placeholder="field.example"
+            aria-describedby="job-filter-help"
+          />
+        </div>
+      </div>
+      <p id="job-filter-help" class="small text-muted-cz mb-0">
+        지역·경력·직종은 입력한 단어가 포함된 공고를 찾아요. 조건을 바꾼 뒤 검색을 눌러 적용하세요.
+      </p>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-dark" type="submit">검색</button>
+        <button class="btn btn-outline-dark" type="button" @click="resetFilters">
+          전체 초기화
+        </button>
+      </div>
     </form>
     <div class="small text-muted-cz mt-2" role="status">
       <p v-if="syncMessage" class="mb-0">{{ syncMessage }}</p>
@@ -178,7 +274,7 @@ watch(
   </PageBanner>
   <!-- 검색 결과를 볼 때는 결과가 먼저 보이게 추천을 뺀다. -->
   <RecommendationList
-    v-if="!filters.q"
+    v-if="!hasConditions"
     :results="results"
     :logged-in="auth.isLoggedIn"
     :needs-profile="needsProfile"
@@ -186,33 +282,28 @@ watch(
     :error="recommendationError"
     @retry="recommend"
   />
-  <h2 class="section-title">{{ filters.q ? `‘${filters.q}’ 검색 결과` : '전체 공고' }}</h2>
+  <h2 class="section-title">
+    {{ filters.q ? `‘${filters.q}’ 검색 결과` : hasConditions ? '조건에 맞는 공고' : '전체 공고' }}
+  </h2>
   <LoadingSkeleton v-if="loading" />
   <div v-else-if="error" class="panel" role="alert">
     <p>{{ error }}</p>
     <button class="btn btn-outline-dark" @click="load()">다시 시도</button>
   </div>
   <EmptyState
-    v-else-if="!items.length && filters.q"
+    v-else-if="!items.length && hasConditions"
     message="조건에 맞는 공고가 없어요."
-    action-label="검색 초기화"
-    @action="apply({ q: '', page: '1' })"
+    action-label="필터 초기화"
+    @action="resetFilters"
   />
   <EmptyState v-else-if="!items.length" message="등록된 채용공고가 없어요." />
   <template v-else>
     <div class="card-grid">
-      <article
-        v-for="job in items"
-        :key="job.id"
-        :class="[
-          'job lift',
-          `tone-${job.status === 'closed' ? 'gray' : deadlineTone(job.deadline)}`,
-        ]"
-      >
+      <article v-for="job in items" :key="job.id" :class="['job lift', `tone-${jobTone(job)}`]">
         <div class="job-top">
           <span class="organization">{{ job.organization }}</span>
-          <span v-if="job.deadline" class="d-day">
-            {{ job.status === 'closed' ? '마감' : dDay(job.deadline) }}
+          <span class="d-day">
+            {{ countdown(job) }}
           </span>
         </div>
         <h3 class="h5 mb-3">
@@ -221,6 +312,7 @@ watch(
           }}</RouterLink>
         </h3>
         <div>
+          <span class="chip">{{ statusLabels[job.status] || statusLabels.unknown }}</span>
           <span class="chip">{{ job.job_category || '직종 미기재' }}</span>
           <span class="chip">{{ job.region || '지역 미기재' }}</span>
           <span class="chip">{{ job.career || '경력 미기재' }}</span>
@@ -239,6 +331,23 @@ watch(
 </template>
 
 <style scoped>
+.job-filters {
+  display: grid;
+  gap: 0.85rem;
+}
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.form-label {
+  font-weight: 700;
+}
+@media (max-width: 399.98px) {
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .job {
   position: relative;
   display: flex;
@@ -269,7 +378,7 @@ watch(
   font-family: var(--cz-title-font);
   flex-shrink: 0;
   color: var(--tone-ink);
-  font-size: 1.6rem;
+  font-size: 1.2rem;
   font-weight: 900;
 }
 </style>
