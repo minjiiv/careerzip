@@ -124,6 +124,13 @@ const NEXT = [
     tone: 'pink',
     to: '/goals',
   },
+  {
+    title: '직무 성향 퀴즈',
+    text: '12문항으로 나와 맞는 직종을 찾아요.',
+    icon: 'user',
+    tone: 'blue',
+    to: '/aptitude',
+  },
 ]
 
 watch(
@@ -200,7 +207,7 @@ watch(
     <section aria-label="이어서 하기">
       <h2 class="section-title">이어서 하기</h2>
       <div class="row g-3">
-        <div v-for="item in NEXT" :key="item.title" class="col-md-4">
+        <div v-for="item in NEXT" :key="item.title" class="col-sm-6 col-xl-3">
           <RouterLink :to="item.to" :class="['next-card', `tone-${item.tone}`]">
             <AppIcon :name="item.icon" />
             <span>

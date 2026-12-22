@@ -106,6 +106,12 @@ const routes = [
     component: () => import('@/views/goals/GoalView.vue'),
     meta: { requiresAuth: true },
   },
+  // 로그인하지 않아도 할 수 있고, 희망 직무 저장만 로그인이 필요하다.
+  {
+    path: '/aptitude',
+    name: 'aptitude',
+    component: () => import('@/views/aptitude/AptitudeView.vue'),
+  },
   {
     path: '/dashboard',
     name: 'dashboard',
