@@ -1,3 +1,6 @@
+import { putStored } from '@/api/storage'
+import { loadRemote } from '@/utils/serverSync'
+
 // 직무 성향 퀴즈. 홀랜드 직업흥미 6유형(RIASEC)을 참고한 간단한 자가 진단이며 정식 검사가 아니다.
 // categories는 잡알리오 공고의 직종 이름 그대로다. 공고 목록의 직종 필터(부분 일치)에 그대로 넘긴다.
 
@@ -205,20 +208,54 @@ export const MAX_SCORE = QUESTIONS.filter((question) =>
 
 // 마지막 결과를 사용자별로 브라우저에 저장한다. 로그인하지 않았으면 guest로 저장한다.
 const keyOf = (userId) => `cz-aptitude-${userId ?? 'guest'}`
+const REMOTE_KEY = 'aptitude'
+const isResult = (value) =>
+  !!value && value.main in TYPES && value.sub in TYPES && !!value.scores
 
+// 로그인한 사용자의 결과는 계정에 저장하고, 브라우저에는 빨리 보여 줄 사본만 둔다.
+// 로그인하지 않은 사용자의 결과는 이 브라우저에만 남는다.
 export function readResult(userId) {
   try {
     const saved = JSON.parse(localStorage.getItem(keyOf(userId)))
-    if (saved && saved.main in TYPES && saved.sub in TYPES && saved.scores) return saved
+    if (isResult(saved)) return saved
   } catch {
     // 깨진 값이나 저장소를 쓸 수 없는 경우에는 결과가 없는 것으로 본다.
   }
   return null
 }
 
-export function saveResult(userId, result) {
+function cacheResult(userId, result) {
   try {
     localStorage.setItem(keyOf(userId), JSON.stringify(result))
+    return true
+  } catch {
+    return false
+  }
+}
+
+// 계정에 저장된 결과를 가져와 사본을 맞춘다. 계정에 없으면 이 브라우저의 결과를 옮겨 둔다.
+export async function pullResult(userId) {
+  const local = readResult(userId)
+  if (!userId) return local
+  try {
+    const remote = await loadRemote(REMOTE_KEY)
+    if (isResult(remote)) {
+      cacheResult(userId, remote)
+      return remote
+    }
+    if (local) await putStored(REMOTE_KEY, local)
+  } catch {
+    // 서버에 닿지 못하면 브라우저 사본으로 보여 준다.
+  }
+  return local
+}
+
+// 저장에 성공하면 true. 로그인한 사용자는 계정 저장까지 성공해야 한다.
+export async function saveResult(userId, result) {
+  const cached = cacheResult(userId, result)
+  if (!userId) return cached
+  try {
+    await putStored(REMOTE_KEY, result)
     return true
   } catch {
     return false

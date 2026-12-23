@@ -20,6 +20,8 @@ from django.test import LiveServerTestCase, override_settings
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
+from applications.models import Application
+
 from .models import JobPosting
 
 PASSWORD = "CareerZip!2026-long"
@@ -200,8 +202,16 @@ class AptitudeUITests(LiveServerTestCase):
             expect(sales.get_by_text("희망 직무", exact=True)).to_be_visible()
             self.assertEqual(self.target_role(page), "영업판매")
 
-            # Broken saved data is ignored instead of breaking the page.
-            page.evaluate(f"localStorage.setItem('cz-aptitude-{self.no_role_id}', '{{broken')")
+            # A broken browser copy is ignored and the account copy brings the result back.
+            broken = f"localStorage.setItem('cz-aptitude-{self.no_role_id}', '{{broken')"
+            page.evaluate(broken)
+            page.reload()
+            expect(page.get_by_role("button", name=re.compile("^지난 결과 보기"))).to_be_visible()
+            # Without an account copy, broken browser data starts fresh instead of breaking the page.
+            token = next(c["value"] for c in page.context.cookies() if c["name"] == "csrftoken")
+            removed = page.request.delete(self.base + "/api/v1/storage/aptitude/", headers={"X-CSRFToken": token})
+            self.assertEqual(removed.status, 204)
+            page.evaluate(broken)
             page.reload()
             expect(page.get_by_role("button", name="퀴즈 시작하기", exact=True)).to_be_visible()
             expect(page.get_by_role("button", name="지난 결과 보기", exact=False)).to_have_count(0)
@@ -228,3 +238,55 @@ class AptitudeUITests(LiveServerTestCase):
             expect(page.get_by_role("heading", name="나의 경험 보관함")).to_be_visible()
             expect(bubble).to_have_count(0)
             self.assertEqual(errors, [])
+
+    def test_records_follow_the_account_to_another_browser(self):
+        owner = get_user_model().objects.get(username="apt-empty")
+        application = Application.objects.create(owner=owner, company="다른 컴퓨터 기업", role="개발")
+        essays_url = self.base + f"/applications/{application.pk}/essays"
+
+        def storage_put(name):
+            return lambda r: f"/api/v1/storage/{name}" in r.url and r.request.method == "PUT"
+
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            first, errors = self.new_page(browser)
+            self.login(first, "apt-empty")
+            first.goto(self.base + "/aptitude")
+            first.get_by_role("button", name="퀴즈 시작하기", exact=True).click()
+            with first.expect_response(storage_put("aptitude/")) as saved:
+                self.finish_quiz(first)
+            self.assertEqual(saved.value.status, 200)
+            first.goto(self.base + "/goals")
+            with first.expect_response(lambda r: "/api/v1/goal-planner/" in r.url and r.request.method == "PUT") as saved:
+                first.get_by_role("button", name="예시로 시작하기", exact=True).click()
+            self.assertEqual(saved.value.status, 200)
+            first.goto(essays_url)
+            first.locator("#essay-question").fill("다른 컴퓨터에서 이어 쓸 문항")
+            with first.expect_response(storage_put("essay-draft-")) as saved:
+                first.get_by_label("초안", exact=True).fill("첫 번째 컴퓨터에서 쓰던 초안")
+            self.assertEqual(saved.value.status, 200)
+
+            # A new browser page has its own empty storage, like another computer.
+            second, second_errors = self.new_page(browser)
+            self.login(second, "apt-empty")
+            second.goto(self.base + "/aptitude")
+            expect(second.get_by_role("button", name=re.compile("^지난 결과 보기 · 진취형"))).to_be_visible()
+            second.goto(self.base + "/goals")
+            expect(second.get_by_role("checkbox", name="채용공고 확인")).to_be_visible()
+            expect(second.get_by_role("region", name="예시로 시작하기")).to_have_count(0)
+            second.goto(essays_url)
+            expect(second.locator("#essay-question")).to_have_value("다른 컴퓨터에서 이어 쓸 문항")
+            expect(second.get_by_label("초안", exact=True)).to_have_value("첫 번째 컴퓨터에서 쓰던 초안")
+            expect(second.get_by_text("자동 저장해 둔 초안을 복구했어요.")).to_be_visible()
+
+            # Logging out removes this browser's copies while the account keeps the records.
+            second.get_by_role("button", name="로그아웃", exact=True).click()
+            expect(second.get_by_role("button", name="로그아웃", exact=True)).to_have_count(0)
+            copies = second.evaluate("""Object.keys(localStorage).filter((key) =>
+                key.startsWith('cz-essay-draft:') ||
+                (key.startsWith('cz-aptitude-') && key !== 'cz-aptitude-guest'))""")
+            self.assertEqual(copies, [])
+            self.login(second, "apt-empty")
+            second.goto(self.base + "/goals")
+            expect(second.get_by_role("checkbox", name="채용공고 확인")).to_be_visible()
+            self.assertEqual(errors + second_errors, [])
+

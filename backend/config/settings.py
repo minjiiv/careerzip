@@ -28,6 +28,10 @@ if not SECRET_KEY:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DJANGO_DEBUG is false.")
 
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+# Render 같은 배포 서비스가 알려 주는 주소는 따로 적지 않아도 받는다.
+EXTERNAL_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(EXTERNAL_HOSTNAME)
 AUTH_USER_MODEL = "accounts.User"
 CSRF_FAILURE_VIEW = "config.api.csrf_failure"
 SESSION_COOKIE_SECURE = not DEBUG
@@ -41,6 +45,8 @@ CSRF_TRUSTED_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+if EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{EXTERNAL_HOSTNAME}")
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -105,8 +111,16 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # 자동 저장이 겹쳐도 'database is locked' 대신 잠깐 기다렸다가 저장한다.
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
     }
 }
+# 배포 서버에서는 DATABASE_URL(예: PostgreSQL)로 모든 컴퓨터가 같은 DB를 쓴다.
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES["default"] = dj_database_url.parse(DATABASE_URL, conn_max_age=600)
 
 
 # Password validation
@@ -144,6 +158,16 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# 배포 서버에서는 빌드한 Vue 화면(frontend/dist)을 Django가 같은 주소에서 함께 보여 준다.
+# 화면과 API가 같은 출처라 세션 쿠키와 CSRF가 개발 환경과 똑같이 동작한다.
+FRONTEND_DIST = os.getenv("DJANGO_FRONTEND_DIST", "").strip()
+if FRONTEND_DIST:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    WHITENOISE_ROOT = FRONTEND_DIST
+    STATIC_ROOT = BASE_DIR / "staticfiles"
+    # 배포 서비스의 HTTPS 프록시 뒤에서 https 요청으로 인식하게 한다.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
