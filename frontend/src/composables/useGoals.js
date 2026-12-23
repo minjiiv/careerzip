@@ -125,19 +125,43 @@ export function useGoals() {
     write()
   }
 
+  function insertSampleRoutines(record) {
+    record.routines.push(...SAMPLE_ROUTINES.map((title) => ({ id: record.nextId++, title })))
+  }
+
+  function insertSampleMonth(record, month, titles) {
+    for (const title of titles) {
+      record.goals.push({ id: record.nextId++, month, title, done: false })
+    }
+  }
+
+  function addRoutineSamples() {
+    const record = planner.data
+    if (!record || record.routines.length) return
+    insertSampleRoutines(record)
+    write()
+  }
+
+  function addMonthlySamples(month) {
+    const record = planner.data
+    if (!record || record.goals.some((goal) => goal.month === month)) return
+    insertSampleMonth(record, month, SAMPLE_GOALS[0])
+    write()
+  }
+
   function addSamples() {
+    const record = planner.data
+    if (!record || record.routines.length || record.goals.length) return
+
+    insertSampleRoutines(record)
+    if (!record.weekGoals.length) {
+      const week = weekOf(today.value)[0]
+      record.weekGoals.push(
+        ...SAMPLE_WEEK_GOALS.map((title) => ({ id: record.nextId++, week, title, done: false })),
+      )
+    }
     const month = today.value.slice(0, 7)
-    const next = () => data.value.nextId++
-    const week = weekOf(today.value)[0]
-    data.value.routines.push(...SAMPLE_ROUTINES.map((title) => ({ id: next(), title })))
-    data.value.weekGoals.push(
-      ...SAMPLE_WEEK_GOALS.map((title) => ({ id: next(), week, title, done: false })),
-    )
-    SAMPLE_GOALS.forEach((group, index) => {
-      for (const title of group) {
-        data.value.goals.push({ id: next(), month: addMonths(month, index), title, done: false })
-      }
-    })
+    SAMPLE_GOALS.forEach((titles, index) => insertSampleMonth(record, addMonths(month, index), titles))
     write()
   }
 
@@ -168,6 +192,8 @@ export function useGoals() {
     setGoalHours,
     saveCompany,
     removeCompany,
+    addRoutineSamples,
+    addMonthlySamples,
     addSamples,
   }
 }

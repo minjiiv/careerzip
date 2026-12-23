@@ -8,8 +8,9 @@ const props = defineProps({
   routines: { type: Array, required: true },
   today: { type: String, required: true }, // 'YYYY-MM-DD'
   checks: { type: Object, required: true }, // { 'YYYY-MM-DD': [id] }
+  showSamples: { type: Boolean, required: true },
 })
-const emit = defineEmits(['add', 'toggle', 'edit', 'remove'])
+const emit = defineEmits(['add', 'toggle', 'edit', 'remove', 'add-samples'])
 
 const items = computed(() => {
   const checked = props.checks[props.today] ?? []
@@ -45,6 +46,15 @@ const week = computed(() =>
         </span>
       </li>
     </ol>
+
+    <button
+      v-if="showSamples && !items.length"
+      type="button"
+      class="btn btn-outline-dark btn-sm mb-3"
+      @click="emit('add-samples')"
+    >
+      추천 할 일 추가
+    </button>
 
     <CheckList
       :items="items"
