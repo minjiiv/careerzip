@@ -13,6 +13,7 @@ import {
   TYPE_ORDER,
   TYPES,
   optionsOf,
+  pullResult,
   readResult,
   saveResult,
   scoreAnswers,
@@ -30,12 +31,17 @@ const result = ref(null)
 const saved = ref(readResult(auth.user?.id))
 const questionEl = ref(null)
 
-// 로그인이나 로그아웃으로 사용자가 바뀌면 그 사용자의 지난 결과를 다시 읽는다.
+// 사용자가 바뀌거나 화면을 열면 계정에 저장된 지난 결과를 가져온다.
+let pullToken = 0
 watch(
   () => auth.user?.id,
-  (id) => {
+  async (id) => {
+    const token = ++pullToken
     saved.value = readResult(id)
+    const remote = await pullResult(id)
+    if (token === pullToken) saved.value = remote
   },
+  { immediate: true },
 )
 
 const index = computed(() => answers.value.length)
@@ -64,11 +70,12 @@ function choose(type) {
     return
   }
   const scored = { ...scoreAnswers(answers.value), date: formatDate(new Date()) }
-  if (!saveResult(auth.user?.id, scored)) {
-    toast.error('결과를 브라우저에 저장하지 못했어요. 새로고침하면 결과가 사라질 수 있어요.')
-  }
+  pullToken += 1
   saved.value = scored
   showResult(scored)
+  saveResult(auth.user?.id, scored).then((ok) => {
+    if (!ok) toast.error('결과를 저장하지 못했어요. 새로고침하면 결과가 사라질 수 있어요.')
+  })
 }
 
 function back() {

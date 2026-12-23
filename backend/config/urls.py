@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from accounts import views as accounts
+from accounts import storage, views as accounts
 from applications.views import (
     ApplicationViewSet, StageDetail, StageListCreate, EssayListCreate, EssayDetail, EssayMatches,
     EssayFeedback, InterviewNoteDetail, InterviewNoteListCreate, InterviewQuestionSetListCreate,
@@ -24,6 +24,8 @@ api_patterns = [
     path("auth/login/", accounts.sign_in),
     path("auth/logout/", accounts.sign_out),
     path("profile/", accounts.profile),
+    path("storage/", storage.stored_item_list),
+    path("storage/<str:key>/", storage.stored_item),
     path("dashboard/", dashboard),
     path("strategy-reports/", StrategyReportListCreate.as_view()),
     path("job-posting-recommendations/", recommendations),

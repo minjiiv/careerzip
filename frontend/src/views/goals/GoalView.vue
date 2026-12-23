@@ -16,7 +16,7 @@ import WeeklyReview from '@/components/goals/WeeklyReview.vue'
 const auth = useAuthStore()
 const toast = useToastStore()
 const planner = useGoals(auth.user.id, () =>
-  toast.error('브라우저에 저장하지 못했어요. 새로고침하면 방금 바꾼 내용이 사라질 수 있어요.'),
+  toast.error('기록을 계정에 저장하지 못했어요. 인터넷 연결을 확인한 뒤 다시 바꿔 주세요.'),
 )
 const { today, routines, goals, weekGoals, checks, reviews, goalHours, companies, points } = planner
 
