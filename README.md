@@ -34,8 +34,9 @@
 | 추가          | 관심 공고 저장·해제, 관심 목록에서 지원 관리에 추가                                  | `/jobs?saved=1`                         |
 | 추가          | 폴더 캐릭터, 목표·루틴·주간 회고                                                   | `/`, `/goals`                        |
 | 추가          | 직무 성향 퀴즈 12문항, 결과 직종의 접수 중 공고 연결·희망 직무 저장, 홈 안내 말풍선 | `/aptitude`, `/`                     |
+| 추가          | 자소서 초안 자동 임시 저장·복구, 홈 마감 임박 지원에서 자소서·지원 상세·달력 바로가기 | `/applications/:id/essays`, `/`      |
 
-목표·루틴·주간 회고와 직무 성향 퀴즈 결과는 브라우저 로컬 저장이며 서버 계정 간 동기화 기능은 아닙니다. 운영 배포와 실제 모바일 기기·모든 브라우저 검증은 별도입니다.
+목표·루틴·주간 회고, 직무 성향 퀴즈 결과, 자소서 임시 저장본은 브라우저 로컬 저장이며 서버 계정 간 동기화 기능은 아닙니다. 운영 배포와 실제 모바일 기기·모든 브라우저 검증은 별도입니다.
 
 공고 목록·상세의 상태와 D-day는 서버가 반환한 한국 기준일을 사용합니다. 접수 중 공고에만 D-day를 표시하며, 그 외에는 접수 예정·마감·상태 미상을 표시합니다. 이미 지원 관리에 등록한 공고는 본인의 최신 지원 기록으로 이동하거나 안내를 확인하고 별도 기록으로 추가 등록할 수 있습니다.
 
@@ -56,15 +57,61 @@
 | NF1303 데이터 · 7~8쪽    | 실제 잡알리오 공고 529건을 로드 가능한 fixture로 제공              | [fixture](backend/careers/fixtures/job_postings_alio.json), [출처·이용 범위](data/README.md), [빈 DB·고유 건수·재현성 테스트](backend/careers/test_fixtures.py), [상세 실행 로그](docs/evidence/wbs51/fixture-check.txt) | 구현·검증                          |
 | NF1304 페이지 · 10~11쪽  | 프로필·경험·지원·공고·커뮤니티 등 5개 이상의 실제 URL·페이지  | [화면 라우터](frontend/src/router/index.js), [실행 화면 목록](docs/submission/wbs51-checklist.md#화면-증빙), [격리 DB 화면 검증 스크립트](docs/tools/capture_wbs51.py)                                                     | 구현·접근 검증                     |
 
-F1305 서비스 배포는 선택 사항이며 현재 미배포입니다. 아래 localhost 주소는 개발용이고 인터넷 공개 서비스 URL이 아닙니다. 이번 문서 정리의 실행 기록은 Python 3.12.7입니다. 2026-12-22 새로 받은 저장소(`394a9bc`)에서 Python 3.11.9로 설치·migrate·공고 fixture 로드·백엔드 테스트 104개 통과를 따로 확인했습니다.
+F1305 서비스 배포는 선택 사항이며 현재 미배포입니다. 아래 localhost 주소는 개발용이고 인터넷 공개 서비스 URL이 아닙니다. 이번 문서 정리의 실행 기록은 Python 3.12.7입니다. 2026-12-23 GitLab에서 새로 받은 저장소(`d480b68`)에서 Python 3.11.9로 설치·migrate·fixture 로드·시연 계정 생성·백엔드 테스트 107개 통과를 따로 확인했습니다.
 
 ## 실행
 
 Python 3.11 이상을 사용하고 Node.js는 24.x를 권장합니다. 실행을 확인한 버전은 Python 3.12.7과 Node.js 24.18.0입니다.
 
+### 새 컴퓨터에서 지금 화면 그대로 켜기
+
+Git, Python 3.11 이상, Node.js 24.x가 있으면 아래 순서를 PowerShell에서 그대로 따라 합니다. 공고 529건, 커뮤니티 예시 글, 시연 계정 기록이 들어간 지금 화면이 나옵니다. 2026-12-23 GitLab에서 새로 받은 저장소(`d480b68`)에서 Python 3.11.9·Node.js 24.18.0으로 이 순서대로 실행해 확인했습니다.
+
+**1. 코드 받기와 설치 · 터미널 1**
+
+```powershell
+git clone https://lab.ssafy.com/rlathwjd4744/13-pjt.git
+cd 13-pjt
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+Copy-Item .env.example .env  # AI 기능을 쓰려면 .env에 GMS_API_KEY와 GMS_MODEL을 입력
+```
+
+**2. DB 만들기와 데이터 넣기 · 처음 한 번**
+
+```powershell
+.\.venv\Scripts\python.exe backend/manage.py migrate
+.\.venv\Scripts\python.exe backend/manage.py loaddata backend/careers/fixtures/job_postings_alio.json backend/community/fixtures/community_sample.json
+.\.venv\Scripts\python.exe backend/manage.py seed_demo
+```
+
+**3. 서버 켜기**
+
+```powershell
+# 터미널 1 · Django
+.\.venv\Scripts\python.exe backend/manage.py runserver 127.0.0.1:8000
+
+# 터미널 2 · Vue (13-pjt 폴더에서)
+cd frontend
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+**4. 접속** · [http://127.0.0.1:5173](http://127.0.0.1:5173)에서 아이디 `demo`, 비밀번호 `careerzip2026!`로 로그인합니다. 홈에 마감 임박 지원·경험 폴더 4개·직무 성향 퀴즈 말풍선이 보이고, 경험 보관함 4건, 지원 관리 3건(목록·달력), 채용공고 529건, 대시보드 현황이 나옵니다.
+
+컴퓨터마다 달라질 수 있는 부분입니다.
+
+- **브라우저 저장 기록:** 목표·성장 캐릭터, 직무 성향 퀴즈 결과, 자소서 임시 저장본은 서버가 아닌 브라우저에 저장됩니다. 새 컴퓨터나 다른 브라우저에서는 처음 상태로 보이므로, 시연 전에 퀴즈를 한 번 풀고 목표를 세워 둡니다.
+- **AI 기능:** STAR·경험 추천·첨삭·리포트·면접 질문은 `.env`에 `GMS_API_KEY`와 `GMS_MODEL`이 **둘 다** 있어야 동작합니다. 없으면 AI 미설정 안내가 뜨고, 나머지 화면은 그대로 사용할 수 있습니다. `.env`를 고친 뒤에는 Django를 다시 켭니다.
+- **맞춤 추천 공고:** 오늘 날짜에 접수 중인 fixture 공고에서 고릅니다. 시연 계정의 희망 직무 `백엔드 개발자`는 fixture 직종과 맞지 않아 처음에는 추천이 비어 있습니다. 퀴즈 결과에서 `연구` 같은 직종을 희망 직무로 저장하면 추천이 나옵니다(2026-12-23 기준 `연구` 5건).
+- **공고 날짜:** fixture는 수집 당시 스냅샷이라 날짜가 지날수록 접수 중 공고가 줄어듭니다(2026-12-23 182건, 12-24 156건). 최신 공고가 필요하면 `.env`에 `DATA_GO_KR_API_KEY`를 넣고 터미널을 하나 더 열어 `.\.venv\Scripts\python.exe backend/manage.py sync_job_postings --watch`를 켜 둡니다. 매일 자정(한국 시간)에 새로 맞춥니다.
+- **이미 쓰던 폴더:** `git pull`로 코드를 받은 뒤에는 `migrate`를 다시 실행합니다(예: 관심 공고 `0004_job_bookmarks`). `loaddata`는 빈 DB에서만 실행하고, `seed_demo`는 언제든 다시 실행해 `demo` 계정만 처음 상태로 되돌릴 수 있습니다.
+
+### 매번 켤 때
+
 Windows에서 `13-pjt` 폴더를 열고 터미널을 두 개 사용합니다. 사용 중인 셸에 맞는 명령을 실행합니다.
 
-### PowerShell
+#### PowerShell
 
 **터미널 1 · Django 백엔드**
 
@@ -86,7 +133,7 @@ npm.cmd ci  # 처음 설치할 때 또는 package-lock.json이 바뀌었을 때
 npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-### Git Bash
+#### Git Bash
 
 **터미널 1 · Django 백엔드**
 
@@ -110,7 +157,7 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 두 터미널을 켜 둔 채 브라우저에서 [http://127.0.0.1:5173](http://127.0.0.1:5173)에 접속합니다. Vite가 `/api` 요청을 Django 8000번 포트로 전달합니다. 화면은 열리지만 로그인에서 서버 연결 오류가 뜨면 터미널 1에서 Django가 `127.0.0.1:8000`에 떠 있는지 확인합니다. Git Bash에서 Python 경로에 `command not found`가 뜨면 `13-pjt` 폴더에서 슬래시(`/`)가 들어간 위 경로를 사용했는지 확인합니다.
 
-가입 후 프로필 → 경험 → 공고 → 지원 → 자소서 순으로 사용할 수 있습니다.
+가입 후 프로필 → 경험 → 공고 → 지원 → 자소서 순으로 사용할 수 있습니다. 기록이 채워진 화면을 바로 보려면 아래 [발표 시연 계정](#발표-시연-계정)을 사용합니다.
 
 ### 환경변수
 
@@ -215,6 +262,8 @@ AI를 개발 보조에도 사용했습니다. 요구사항 정리, 코드·테�
 맞춤 공고 화면은 합성 계정이 실제 제출 fixture에서 현재 접수 중인 공고의 직종을 희망 직무로 설정한 결과입니다. **공고 추천 응답과 점수 계산은 모의 처리하지 않았으며**, 실제 Django 추천 API로 조회했습니다. 화면에 표시된 점수·직무 근거와 최대 5건, 해당 공고의 접수 날짜를 확인했습니다. 생성형 AI의 자소서 경험 추천과는 다른 기능입니다.
 
 ## 검증
+
+2026-12-23 GitLab에서 새로 받은 저장소(`d480b68`, master `9eab371` + 시연 계정 명령)에서 **백엔드 자동 테스트 107개** 통과, Django check·migration 누락 검사, 프런트엔드 `npm ci`·ESLint·프로덕션 빌드 통과를 확인했습니다. 같은 DB에서 `seed_demo`를 두 번 실행해 초기화가 반복되는지, `demo` 계정으로 홈·경험·지원·공고·대시보드 화면이 열리는지도 확인했습니다.
 
 2026-12-22 권현주 UI 개선 이전 검증에서 **백엔드 자동 테스트 104개** 통과, Django check와 migration 누락 검사 통과를 확인했습니다. 과거 82개 테스트 결과와 구분합니다.
 
