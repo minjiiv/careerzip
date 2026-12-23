@@ -104,7 +104,6 @@ const update = (patch) => emit('update', selected.value, patch)
       </div>
     </div>
     <div class="d-flex justify-content-end align-items-center gap-3">
-      <span class="text-muted-cz small">적는 대로 저장돼요.</span>
       <button
         type="button"
         :class="['btn', review.done ? 'btn-outline-secondary' : 'btn-dark']"

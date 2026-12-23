@@ -110,3 +110,65 @@ class SessionFlowTests(APITestCase):
         )
         self.client.force_authenticate(other)
         self.assertEqual(self.client.get("/api/v1/profile/").data["skills"], ["Java"])
+
+
+class GoalPlannerTests(APITestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.owner = users.create_user(username="planner-owner")
+        self.other = users.create_user(username="planner-other")
+        self.url = f"/api/v1/goal-planner/{self.owner.pk}/"
+        self.record = {
+            "nextId": 5,
+            "routines": [{"id": 1, "title": "회사 조사"}],
+            "checks": {"2026-12-21": [1]},
+            "goals": [{"id": 2, "month": "2026-12", "title": "첫 목표", "done": True}],
+            "weekGoals": [{"id": 3, "week": "2026-12-21", "title": "주간 목표", "done": False}],
+            "bonus": 10,
+            "reviews": {"2026-12-21": {"hours": "4", "good": "  회고\n", "done": True}},
+            "goalHours": "6",
+            "companies": [{"id": 4, "name": "목표 기업", "type": "etc", "role": "", "memo": ""}],
+        }
+
+    def save(self, revision, record, **kwargs):
+        return self.client.put(self.url, {"revision": revision, "data": record}, format="json", **kwargs)
+
+    def test_record_is_private_and_survives_a_new_session(self):
+        self.client = APIClient(enforce_csrf_checks=True)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.url).data, {"revision": 0, "data": None})
+        self.assertEqual(self.save(0, self.record).status_code, 403)
+        token = self.client.get("/api/v1/auth/csrf/").data["csrfToken"]
+        self.assertEqual(self.save(0, self.record, HTTP_X_CSRFTOKEN=token).data, {"revision": 1})
+
+        new_session = APIClient()
+        new_session.force_login(self.owner)
+        self.assertEqual(new_session.get(self.url).data, {"revision": 1, "data": self.record})
+        new_session.force_login(self.other)
+        self.assertEqual(new_session.get(self.url).status_code, 404)
+        self.assertEqual(
+            new_session.put(self.url, {"revision": 1, "data": self.record}, format="json").status_code,
+            404,
+        )
+        self.assertEqual(
+            new_session.get(f"/api/v1/goal-planner/{self.other.pk}/").data,
+            {"revision": 0, "data": None},
+        )
+
+    def test_retry_is_idempotent_and_stale_records_never_replace_newer_data(self):
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.save(0, self.record).data, {"revision": 1})
+        self.assertEqual(self.save(0, self.record).data, {"revision": 1})
+        updated = {**self.record, "goalHours": "12"}
+        self.assertEqual(self.save(0, updated).status_code, 409)
+        self.assertEqual(self.save(1, updated).data, {"revision": 2})
+        response = self.save(1, self.record)
+        self.assertEqual((response.status_code, response.data), (409, {"revision": 2}))
+        self.assertEqual(self.client.get(self.url).data["data"], updated)
+
+    def test_invalid_record_is_not_saved(self):
+        self.client.force_authenticate(self.owner)
+        invalid = {**self.record, "checks": {"2026-02-30": [1]}}
+        self.assertEqual(self.save(0, invalid).status_code, 400)
+        self.assertIsNone(self.client.get(self.url).data["data"])

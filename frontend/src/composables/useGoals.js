@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { emptyPlanner, useGoalPlannerStore } from '@/stores/goalPlanner'
 import { formatDate } from '@/utils/date'
 import {
   addMonths,
@@ -11,60 +12,33 @@ import {
   weekOf,
 } from '@/utils/goals'
 
-const emptyData = () => ({
-  nextId: 1,
-  routines: [],
-  checks: {}, // { 'YYYY-MM-DD': [그날 마친 할 일 id] }
-  goals: [], // [{ id, month, title, done }]
-  weekGoals: [], // [{ id, week: '월요일 날짜', title, done }]
-  bonus: 0, // 이룬 뒤 삭제한 목표의 점수
-  reviews: {}, // { '월요일 날짜': { hours, good, lack, plan, done } }
-  goalHours: '', // 주간 목표 공부 시간
-  companies: [],
-})
-
-// 목표, 오늘의 할 일, 주간 점검, 목표 기업을 브라우저에 사용자별로 저장한다.
-// 서버 API가 생기면 read/write만 바꾸면 된다.
-export function useGoals(userId, onSaveError) {
-  const key = `cz-goals-${userId}`
-  const data = ref(read())
+export function useGoals() {
+  const planner = useGoalPlannerStore()
+  const empty = emptyPlanner()
+  const data = computed(() => planner.data ?? empty)
   const today = ref(formatDate(new Date()))
+  const write = planner.persist
 
-  function read() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key))
-      if (Array.isArray(saved?.goals) && Array.isArray(saved?.routines)) {
-        return { ...emptyData(), ...saved }
-      }
-    } catch {
-      // 저장된 값이 깨졌거나 저장소를 쓸 수 없으면 처음 상태로 시작한다.
-    }
-    return emptyData()
-  }
-
-  function write() {
-    try {
-      localStorage.setItem(key, JSON.stringify(data.value))
-    } catch {
-      onSaveError?.()
-    }
-  }
-
-  // 다른 탭에서 바꾼 내용을 가져온다.
-  function onStorage(event) {
-    if (event.key === key) data.value = read()
-  }
   // 화면을 켜 둔 채 날짜가 바뀌면 오늘의 할 일을 새로 시작한다.
   function onVisible() {
     today.value = formatDate(new Date())
   }
+  function onVisibilityChange() {
+    onVisible()
+    if (!document.hidden) void planner.refresh()
+  }
+  function onStorage(event) {
+    if (event.newValue === null && event.key?.startsWith('cz-goals-pending-')) {
+      void planner.refresh()
+    }
+  }
   onMounted(() => {
+    document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('storage', onStorage)
-    document.addEventListener('visibilitychange', onVisible)
   })
   onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('storage', onStorage)
-    document.removeEventListener('visibilitychange', onVisible)
   })
 
   const routines = computed(() => data.value.routines)
