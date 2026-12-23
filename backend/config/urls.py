@@ -1,8 +1,12 @@
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.http import FileResponse
+from django.urls import include, path, re_path
 from rest_framework.routers import SimpleRouter
 
-from accounts import views as accounts
+from accounts import storage, views as accounts
 from applications.views import (
     ApplicationViewSet, StageDetail, StageListCreate, EssayListCreate, EssayDetail, EssayMatches,
     EssayFeedback, InterviewNoteDetail, InterviewNoteListCreate, InterviewQuestionSetListCreate,
@@ -25,6 +29,8 @@ api_patterns = [
     path("auth/logout/", accounts.sign_out),
     path("profile/", accounts.profile),
     path("goal-planner/<int:user_id>/", accounts.goal_planner),
+    path("storage/", storage.stored_item_list),
+    path("storage/<str:key>/", storage.stored_item),
     path("dashboard/", dashboard),
     path("strategy-reports/", StrategyReportListCreate.as_view()),
     path("job-posting-recommendations/", recommendations),
@@ -46,3 +52,13 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include(api_patterns)),
 ]
+
+# 배포 서버: 파일이 아닌 화면 주소(/goals, /applications/3 …)는 Vue의 index.html로 보낸다.
+# 실제 파일(/assets/… 등)은 WhiteNoise가 먼저 응답한다.
+if settings.FRONTEND_DIST:
+    def frontend_index(request):
+        response = FileResponse(open(Path(settings.FRONTEND_DIST) / "index.html", "rb"))
+        response["Cache-Control"] = "no-cache"
+        return response
+
+    urlpatterns.append(re_path(r"^(?!api/|admin/|static/).*$", frontend_index))

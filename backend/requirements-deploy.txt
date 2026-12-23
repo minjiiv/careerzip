@@ -1,0 +1,6 @@
+# Extra packages for the internet deployment server only. Local development needs requirements.txt only.
+-r requirements.txt
+gunicorn>=23,<24
+whitenoise>=6.8,<7
+dj-database-url>=2.3,<3
+psycopg[binary]>=3.2,<4

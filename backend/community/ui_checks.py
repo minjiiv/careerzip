@@ -378,7 +378,7 @@ class JobsCommunityUITests(LiveServerTestCase):
             page.goto(editor_url)
             draft = page.get_by_label("초안", exact=True)
             draft.fill("첫 문항에서 수정 중인 글")
-            expect(page.get_by_text("초안을 이 브라우저에 자동 저장했어요.")).to_be_visible()
+            expect(page.get_by_text("초안을 자동 저장했어요.")).to_be_visible()
             page.get_by_role("button", name=re.compile("두 번째 문항")).click()
             expect(draft).to_have_value("서버에 저장한 둘째 글")
             page.get_by_role("button", name="+ 문항 추가", exact=True).click()
@@ -393,7 +393,7 @@ class JobsCommunityUITests(LiveServerTestCase):
             page.goto(editor_url)
             expect(page.locator("#essay-question")).to_have_value("저장하기 전 새 문항")
             expect(draft).to_have_value("새 문항에서 작성 중인 글")
-            expect(page.get_by_text("이 브라우저에 저장된 초안을 복구했어요.")).to_be_visible()
+            expect(page.get_by_text("자동 저장해 둔 초안을 복구했어요.")).to_be_visible()
             page.get_by_role("button", name="저장", exact=True).click()
             expect(page.get_by_text("자기소개서를 저장했어요.")).to_be_visible()
             page.reload()
@@ -416,7 +416,7 @@ class JobsCommunityUITests(LiveServerTestCase):
             draft = page.get_by_label("초안", exact=True)
             expect(draft).to_have_value("기존 저장본")
             draft.fill("브라우저의 미완성 초안")
-            expect(page.get_by_text("초안을 이 브라우저에 자동 저장했어요.")).to_be_visible()
+            expect(page.get_by_text("초안을 자동 저장했어요.")).to_be_visible()
             token = next(cookie["value"] for cookie in page.context.cookies() if cookie["name"] == "csrftoken")
             saved = page.request.patch(
                 self.base + f"/api/v1/applications/{application.pk}/essays/{essay.pk}/",
@@ -435,7 +435,7 @@ class JobsCommunityUITests(LiveServerTestCase):
             expect(page.get_by_role("button", name="초안 복구", exact=True)).to_have_count(0)
 
             draft.fill("이미 브라우저에 저장한 수정 내용")
-            expect(page.get_by_text("초안을 이 브라우저에 자동 저장했어요.")).to_be_visible()
+            expect(page.get_by_text("초안을 자동 저장했어요.")).to_be_visible()
             page.evaluate("""() => {
                 const setItem = Storage.prototype.setItem;
                 Storage.prototype.setItem = function (key, value) {

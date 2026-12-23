@@ -16,6 +16,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import {
   essayDraftKey,
+  pullEssayDrafts,
   readEssayDraft,
   removeEssayDraft,
   writeEssayDraft,
@@ -57,6 +58,7 @@ const deleteBusy = ref(false)
 const localDraft = ref(null)
 const latestChangesStored = ref(false)
 const restored = ref(false)
+const remoteFailed = ref(false) // 브라우저 사본은 남았지만 계정 저장에 실패했는지
 const discardingDraft = ref(false)
 let filling = false
 
@@ -88,8 +90,9 @@ const { asking, ask, answer } = useUnsavedGuard(
 const draftStatus = computed(() => {
   if (!dirty.value) return ''
   if (!latestChangesStored.value) return '자동 저장에 실패했어요. 저장 버튼을 눌러 주세요.'
-  if (restored.value) return '이 브라우저에 저장된 초안을 복구했어요.'
-  return '초안을 이 브라우저에 자동 저장했어요.'
+  if (remoteFailed.value) return '이 브라우저에만 저장했어요. 인터넷 연결을 확인해 주세요.'
+  if (restored.value) return '자동 저장해 둔 초안을 복구했어요.'
+  return '초안을 자동 저장했어요.'
 })
 
 watch(
@@ -98,7 +101,10 @@ watch(
     if (filling || loading.value) return
     const key = draftKey(selectedId.value)
     if (dirty.value) {
-      const entry = writeEssayDraft(key, copyFields(form), savedUpdatedAt.value)
+      remoteFailed.value = false
+      const entry = writeEssayDraft(key, copyFields(form), savedUpdatedAt.value, () => {
+        if (localDraft.value === entry) remoteFailed.value = true
+      })
       latestChangesStored.value = !!entry
       if (entry) localDraft.value = entry
     } else {
@@ -240,7 +246,7 @@ function restoreDraft() {
 function discardDraft() {
   discardingDraft.value = false
   if (!removeEssayDraft(draftKey(selectedId.value), localDraft.value)) {
-    toast.error('브라우저에 저장한 초안을 지우지 못했어요.')
+    toast.error('자동 저장한 초안을 지우지 못했어요.')
     return
   }
   openEssay(essays.value.find((essay) => essay.id === selectedId.value) ?? null, null)
@@ -265,6 +271,8 @@ async function load() {
       fetchApplication(id),
       fetchAll((params) => fetchEssays(id, params)),
       fetchAll(fetchExperiences),
+      // 다른 컴퓨터에서 자동 저장한 초안도 이어서 쓸 수 있게 가져온다.
+      pullEssayDrafts(auth.user.id, Number(id)),
     ])
     if (token !== loadToken) return
     app.value = appRes.data
@@ -539,7 +547,7 @@ function removeExperience(id) {
   <ConfirmModal
     :show="discardingDraft"
     title="임시 초안을 지울까요?"
-    message="이 브라우저에 자동 저장한 내용을 지우고 마지막 저장본으로 돌아가요."
+    message="자동 저장한 내용을 지우고 마지막 저장본으로 돌아가요."
     confirm-label="임시 초안 지우기"
     @confirm="discardDraft"
     @cancel="discardingDraft = false"

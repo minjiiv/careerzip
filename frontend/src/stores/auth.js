@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import * as authApi from '@/api/auth'
 import { fetchProfile } from '@/api/profile'
+import { clearLocalCopies, flushRemote } from '@/utils/serverSync'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -33,7 +34,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout() {
+    // 아직 보내지 못한 기록을 계정에 저장한 뒤 로그아웃한다.
+    const synced = await flushRemote()
     await authApi.logout()
+    // 계정에 모두 저장됐을 때만 이 컴퓨터의 사본을 지운다.
+    if (synced) clearLocalCopies(user.value?.id)
     user.value = null
   }
 

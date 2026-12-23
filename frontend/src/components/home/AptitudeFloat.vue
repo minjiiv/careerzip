@@ -1,8 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { TYPES, readResult } from '@/utils/aptitude'
+import { TYPES, pullResult, readResult } from '@/utils/aptitude'
 import AptitudeMascot from '@/components/aptitude/AptitudeMascot.vue'
 
 // 홈 상단에 떠 있는 직무 성향 퀴즈 안내. 닫으면 이 탭에서는 다시 띄우지 않는다.
@@ -10,7 +10,19 @@ const CLOSED_KEY = 'cz-aptitude-float-closed'
 
 const auth = useAuthStore()
 const closed = ref(sessionStorage.getItem(CLOSED_KEY) === '1')
-const result = computed(() => readResult(auth.user?.id))
+const result = ref(null)
+// 브라우저 사본을 먼저 보여 주고, 계정에 저장된 결과로 맞춘다.
+let pullToken = 0
+watch(
+  () => auth.user?.id,
+  async (id) => {
+    const token = ++pullToken
+    result.value = readResult(id)
+    const remote = await pullResult(id)
+    if (token === pullToken) result.value = remote
+  },
+  { immediate: true },
+)
 const type = computed(() => result.value?.main ?? 'E')
 
 function close() {
