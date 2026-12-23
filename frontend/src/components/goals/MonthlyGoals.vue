@@ -8,8 +8,9 @@ import PeriodPicker from '@/components/goals/PeriodPicker.vue'
 const props = defineProps({
   goals: { type: Array, required: true },
   currentMonth: { type: String, required: true }, // 'YYYY-MM'
+  showSamples: { type: Boolean, required: true },
 })
-const emit = defineEmits(['add', 'toggle', 'edit', 'remove'])
+const emit = defineEmits(['add', 'toggle', 'edit', 'remove', 'add-samples'])
 
 const selected = ref(props.currentMonth)
 const items = computed(() => props.goals.filter((goal) => goal.month === selected.value))
@@ -34,6 +35,15 @@ const fullLabel = (month) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}�
       </PeriodPicker>
     </div>
     <GoalGauge :items="items" label="이달의 달성률" />
+
+    <button
+      v-if="!items.length && (showSamples || selected !== currentMonth)"
+      type="button"
+      class="btn btn-outline-dark btn-sm mb-3"
+      @click="emit('add-samples', selected)"
+    >
+      추천 목표 추가
+    </button>
 
     <CheckList
       :items="items"
