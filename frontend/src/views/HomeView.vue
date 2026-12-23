@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useGoalPlannerStore } from '@/stores/goalPlanner'
 import { fetchApplications } from '@/api/applications'
 import { fetchExperiences } from '@/api/experiences'
 import { formatDate } from '@/utils/date'
@@ -17,7 +18,8 @@ import { useGoals } from '@/composables/useGoals'
 import { useJobRecommendations } from '@/composables/useJobRecommendations'
 
 const auth = useAuthStore()
-const { today, goals, points } = useGoals(auth.user?.id)
+const planner = useGoalPlannerStore()
+const { today, goals, points } = useGoals()
 const monthGoals = computed(() =>
   goals.value.filter((goal) => goal.month === today.value.slice(0, 7)),
 )
@@ -147,6 +149,8 @@ watch(
 <template>
   <HomeHero
     :logged-in="auth.isLoggedIn"
+    :planner-ready="Boolean(planner.data)"
+    :planner-error="planner.error === 'load'"
     :points="points"
     :month="Number(today.slice(5, 7))"
     :goals="monthGoals"

@@ -8,3 +8,9 @@ class User(AbstractUser):
     goal = models.CharField(max_length=255, blank=True)
     skills = models.JSONField(default=list, blank=True)
     certificates = models.JSONField(default=list, blank=True)
+
+
+class GoalPlanner(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    data = models.JSONField()
+    revision = models.PositiveIntegerField(default=1)
