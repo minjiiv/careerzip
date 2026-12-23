@@ -10,8 +10,14 @@ class User(AbstractUser):
     certificates = models.JSONField(default=list, blank=True)
 
 
+class GoalPlanner(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    data = models.JSONField()
+    revision = models.PositiveIntegerField(default=1)
+
+
 class StoredItem(models.Model):
-    """화면 기록(목표, 직무 성향 결과, 자소서 임시 초안)을 사용자별로 저장한다.
+    """화면 기록(직무 성향 결과, 자소서 임시 초안)을 사용자별로 저장한다. 목표는 GoalPlanner에 둔다.
 
     어느 컴퓨터에서 로그인해도 같은 기록을 보도록 브라우저 대신 서버에 둔다.
     """

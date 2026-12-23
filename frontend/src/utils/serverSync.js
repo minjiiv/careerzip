@@ -92,8 +92,8 @@ export async function flushRemote() {
 // 로그아웃할 때 이 사용자의 브라우저 사본을 지운다. 같은 컴퓨터를 다른 사람이 써도 기록이 남지 않는다.
 export function clearLocalCopies(userId) {
   if (!userId) return
+  // 목표 기록은 goalPlanner 저장소가 따로 관리하므로 건드리지 않는다.
   const mine = (key) =>
-    key === `cz-goals-${userId}` ||
     key === `cz-aptitude-${userId}` ||
     key.startsWith(`cz-essay-draft:${userId}:`)
   try {

@@ -256,7 +256,7 @@ class AptitudeUITests(LiveServerTestCase):
                 self.finish_quiz(first)
             self.assertEqual(saved.value.status, 200)
             first.goto(self.base + "/goals")
-            with first.expect_response(storage_put("goals/")) as saved:
+            with first.expect_response(lambda r: "/api/v1/goal-planner/" in r.url and r.request.method == "PUT") as saved:
                 first.get_by_role("button", name="예시로 시작하기", exact=True).click()
             self.assertEqual(saved.value.status, 200)
             first.goto(essays_url)
@@ -282,7 +282,7 @@ class AptitudeUITests(LiveServerTestCase):
             second.get_by_role("button", name="로그아웃", exact=True).click()
             expect(second.get_by_role("button", name="로그아웃", exact=True)).to_have_count(0)
             copies = second.evaluate("""Object.keys(localStorage).filter((key) =>
-                key.startsWith('cz-goals-') || key.startsWith('cz-essay-draft:') ||
+                key.startsWith('cz-essay-draft:') ||
                 (key.startsWith('cz-aptitude-') && key !== 'cz-aptitude-guest'))""")
             self.assertEqual(copies, [])
             self.login(second, "apt-empty")

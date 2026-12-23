@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { emptyPlanner, useGoalPlannerStore } from '@/stores/goalPlanner'
 import { formatDate } from '@/utils/date'
-import { loadRemote, saveRemote } from '@/utils/serverSync'
 import {
   addMonths,
   GOAL_POINT,
@@ -12,92 +12,33 @@ import {
   weekOf,
 } from '@/utils/goals'
 
-const emptyData = () => ({
-  nextId: 1,
-  routines: [],
-  checks: {}, // { 'YYYY-MM-DD': [그날 마친 할 일 id] }
-  goals: [], // [{ id, month, title, done }]
-  weekGoals: [], // [{ id, week: '월요일 날짜', title, done }]
-  bonus: 0, // 이룬 뒤 삭제한 목표의 점수
-  reviews: {}, // { '월요일 날짜': { hours, good, lack, plan, done } }
-  goalHours: '', // 주간 목표 공부 시간
-  companies: [],
-})
-
-const isPlanner = (value) => Array.isArray(value?.goals) && Array.isArray(value?.routines)
-const REMOTE_KEY = 'goals'
-
-// 목표, 오늘의 할 일, 주간 점검, 목표 기업을 계정에 저장한다.
-// 어느 컴퓨터에서 로그인해도 같은 기록이 보이도록 서버에 두고, 브라우저에는 빨리 보여 줄 사본만 둔다.
-export function useGoals(userId, onSaveError) {
-  const key = `cz-goals-${userId}`
-  const data = ref(read())
+export function useGoals() {
+  const planner = useGoalPlannerStore()
+  const empty = emptyPlanner()
+  const data = computed(() => planner.data ?? empty)
   const today = ref(formatDate(new Date()))
-  let loaded = false
-  let changedBeforeLoad = false
+  const write = planner.persist
 
-  function read() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key))
-      if (isPlanner(saved)) return { ...emptyData(), ...saved }
-    } catch {
-      // 저장된 값이 깨졌거나 저장소를 쓸 수 없으면 처음 상태로 시작한다.
-    }
-    return emptyData()
-  }
-
-  function cache() {
-    try {
-      localStorage.setItem(key, JSON.stringify(data.value))
-    } catch {
-      // 사본을 못 남겨도 계정에는 저장되므로 괜찮다.
-    }
-  }
-
-  const snapshot = () => JSON.parse(JSON.stringify(data.value))
-
-  function write() {
-    cache()
-    if (!userId) return
-    if (!loaded) changedBeforeLoad = true
-    saveRemote(REMOTE_KEY, snapshot(), onSaveError)
-  }
-
-  // 계정에 저장된 기록을 가져온다. 계정에 아직 없으면 이 브라우저에만 있던 기록을 옮겨 둔다.
-  async function pull() {
-    if (!userId) return
-    try {
-      const remote = await loadRemote(REMOTE_KEY)
-      if (changedBeforeLoad) return
-      if (isPlanner(remote)) {
-        data.value = { ...emptyData(), ...remote }
-        cache()
-      } else if (JSON.stringify(data.value) !== JSON.stringify(emptyData())) {
-        saveRemote(REMOTE_KEY, snapshot(), onSaveError)
-      }
-    } catch {
-      // 서버에 닿지 못하면 브라우저 사본으로 보여 준다.
-    } finally {
-      loaded = true
-    }
-  }
-  pull()
-
-  // 다른 탭에서 바꾼 내용을 가져온다.
-  function onStorage(event) {
-    if (event.key === key) data.value = read()
-  }
   // 화면을 켜 둔 채 날짜가 바뀌면 오늘의 할 일을 새로 시작한다.
   function onVisible() {
     today.value = formatDate(new Date())
   }
+  function onVisibilityChange() {
+    onVisible()
+    if (!document.hidden) void planner.refresh()
+  }
+  function onStorage(event) {
+    if (event.newValue === null && event.key?.startsWith('cz-goals-pending-')) {
+      void planner.refresh()
+    }
+  }
   onMounted(() => {
+    document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('storage', onStorage)
-    document.addEventListener('visibilitychange', onVisible)
   })
   onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('storage', onStorage)
-    document.removeEventListener('visibilitychange', onVisible)
   })
 
   const routines = computed(() => data.value.routines)

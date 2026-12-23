@@ -9,7 +9,7 @@ from .models import StoredItem
 
 # 저장할 수 있는 기록의 이름. 아무 이름이나 받지 않도록 정해 둔다.
 # 자소서 초안은 essay-draft-<지원 번호>-<문항 번호 또는 new>
-KEY_PATTERN = re.compile(r"^(goals|aptitude|essay-draft-\d{1,10}-(\d{1,10}|new))$")
+KEY_PATTERN = re.compile(r"^(aptitude|essay-draft-\d{1,10}-(\d{1,10}|new))$")
 PREFIX_PATTERN = re.compile(r"^essay-draft-\d{1,10}-$")
 MAX_BYTES = 200_000
 MAX_ITEMS = 500

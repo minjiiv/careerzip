@@ -28,6 +28,7 @@ api_patterns = [
     path("auth/login/", accounts.sign_in),
     path("auth/logout/", accounts.sign_out),
     path("profile/", accounts.profile),
+    path("goal-planner/<int:user_id>/", accounts.goal_planner),
     path("storage/", storage.stored_item_list),
     path("storage/<str:key>/", storage.stored_item),
     path("dashboard/", dashboard),

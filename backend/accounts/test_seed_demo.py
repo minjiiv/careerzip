@@ -18,15 +18,15 @@ class SeedDemoTests(TestCase):
         user = self.seed()
         Experience.objects.create(owner=user, category="project", title="발표 중 추가한 경험",
                                   started_on="2026-12-01")
-        StoredItem.objects.create(user=user, key="goals", value={"goals": [], "routines": []})
+        StoredItem.objects.create(user=user, key="aptitude", value={"main": "E"})
         same = self.seed("--if-missing")
         self.assertEqual(same.pk, user.pk)
         self.assertTrue(Experience.objects.filter(owner=same, title="발표 중 추가한 경험").exists())
-        self.assertTrue(StoredItem.objects.filter(user=same, key="goals").exists())
+        self.assertTrue(StoredItem.objects.filter(user=same, key="aptitude").exists())
 
     def test_plain_run_resets_demo_records(self):
         user = self.seed()
-        StoredItem.objects.create(user=user, key="goals", value={"goals": [], "routines": []})
+        StoredItem.objects.create(user=user, key="aptitude", value={"main": "E"})
         fresh = self.seed()
         self.assertNotEqual(fresh.pk, user.pk)
         self.assertFalse(StoredItem.objects.exists())

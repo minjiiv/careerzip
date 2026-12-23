@@ -111,6 +111,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # 자동 저장이 겹쳐도 'database is locked' 대신 잠깐 기다렸다가 저장한다.
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
     }
 }
 # 배포 서버에서는 DATABASE_URL(예: PostgreSQL)로 모든 컴퓨터가 같은 DB를 쓴다.
