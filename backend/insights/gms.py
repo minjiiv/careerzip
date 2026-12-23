@@ -48,7 +48,7 @@ def generate_json(instruction, payload):
                     {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
                 ],
                 "response_format": {"type": "json_object"},
-                "max_tokens": 3000,
+                "max_completion_tokens": 3000,
             },
             timeout=(5, settings.GMS_TIMEOUT_SECONDS), allow_redirects=False,
         )
