@@ -29,7 +29,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| [01-start.png](../evidence/wbs51/01-start.png) | 시작 화면 |
+| [01-start.png](../evidence/wbs51/01-start.png) | 시작 화면 (12/23 화면 개편 후 같은 크기·경로로 다시 캡처) |
 | [02-jobs-public.png](../evidence/wbs51/02-jobs-public.png) | 공고 529건 공개 목록 |
 | [03-job-filters.png](../evidence/wbs51/03-job-filters.png) | 상태·지역 적용과 경력·직종 입력 |
 | [04-profile.png](../evidence/wbs51/04-profile.png) | 프로필 |
