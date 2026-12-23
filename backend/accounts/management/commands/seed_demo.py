@@ -2,6 +2,7 @@
 
 어느 컴퓨터에서든 같은 계정으로 로그인해 시연할 수 있게 한다.
 다시 실행하면 시연 계정의 기록만 지우고 새로 만든다. 다른 사용자와 공고는 건드리지 않는다.
+--if-missing을 붙이면 시연 계정이 이미 있을 때 아무것도 바꾸지 않는다(배포 서버가 켜질 때 사용).
 날짜는 실행한 날을 기준으로 잡아 마감일·전형 일정이 늘 앞으로 다가오는 것처럼 보이게 한다.
 """
 
@@ -22,9 +23,18 @@ DEMO_PASSWORD = "careerzip2026!"
 class Command(BaseCommand):
     help = "발표 시연용 계정(demo)과 가상 경험·지원 기록을 만들거나 초기화합니다."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--if-missing", action="store_true",
+            help="시연 계정이 이미 있으면 그대로 둡니다.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
         User = get_user_model()
+        if options["if_missing"] and User.objects.filter(username=DEMO_USERNAME).exists():
+            self.stdout.write("시연 계정이 이미 있어 그대로 둡니다.")
+            return
         today = timezone.localdate()
 
         def day(offset):
