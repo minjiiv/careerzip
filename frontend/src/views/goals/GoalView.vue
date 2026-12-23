@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { updateProfile } from '@/api/profile'
 import { useGoals } from '@/composables/useGoals'
 import { useAuthStore } from '@/stores/auth'
+import { useGoalPlannerStore } from '@/stores/goalPlanner'
 import { useToastStore } from '@/stores/toast'
 import { parseError } from '@/utils/errors'
 import { growthOf } from '@/utils/goals'
@@ -15,9 +16,8 @@ import WeeklyReview from '@/components/goals/WeeklyReview.vue'
 
 const auth = useAuthStore()
 const toast = useToastStore()
-const planner = useGoals(auth.user.id, () =>
-  toast.error('브라우저에 저장하지 못했어요. 새로고침하면 방금 바꾼 내용이 사라질 수 있어요.'),
-)
+const planner = useGoals()
+const sync = useGoalPlannerStore()
 const { today, routines, goals, weekGoals, checks, reviews, goalHours, companies, points } = planner
 
 const TABS = [
@@ -30,9 +30,11 @@ const activeTab = ref('month')
 const isEmpty = computed(() => !routines.value.length && !goals.value.length)
 
 watch(
-  () => growthOf(points.value).level,
-  (level, before) => {
-    if (level > before) toast.success(`‘${growthOf(points.value).stage.name}’ 단계로 자랐어요!`)
+  [() => Boolean(sync.data), () => growthOf(points.value).level],
+  ([ready, level], [wasReady, before]) => {
+    if (ready && wasReady && level > before) {
+      toast.success(`‘${growthOf(points.value).stage.name}’ 단계로 자랐어요!`)
+    }
   },
 )
 
@@ -95,10 +97,40 @@ async function saveFinalGoal() {
         </button>
       </div>
     </section>
-    <template #art><GrowthCard :points="points" /></template>
+    <template v-if="sync.data" #art><GrowthCard :points="points" /></template>
   </PageBanner>
 
-  <section v-if="isEmpty" class="panel sample mb-4" aria-label="예시로 시작하기">
+  <p v-if="sync.loading" role="status" class="text-muted-cz">목표 기록을 불러오는 중이에요.</p>
+  <div v-else-if="sync.error === 'load'" role="alert" class="alert alert-warning">
+    목표 기록을 불러오지 못했어요.
+    <button type="button" class="btn btn-outline-dark btn-sm ms-2" @click="sync.retry">
+      다시 시도
+    </button>
+  </div>
+  <div v-else-if="sync.conflict" role="alert" class="alert alert-warning">
+    다른 곳에서 목표 기록이 바뀌었어요. 어느 기록을 계정에 남길지 선택해 주세요.
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <button type="button" class="btn btn-outline-dark btn-sm" @click="sync.restoreServerRecord">
+        서버 기록 불러오기
+      </button>
+      <button type="button" class="btn btn-dark btn-sm" @click="sync.saveOverConflict">
+        이 화면 기록으로 덮어쓰기
+      </button>
+    </div>
+  </div>
+  <div v-else-if="sync.error === 'save'" role="alert" class="alert alert-warning">
+    {{
+      sync.backedUp
+        ? '변경사항이 이 브라우저에 남아 있어요. 계정에 저장하려면 다시 시도해 주세요.'
+        : '계정에 저장하지 못했어요. 이 화면에서 다시 시도해 주세요.'
+    }}
+    <button type="button" class="btn btn-outline-dark btn-sm ms-2" @click="sync.retry">
+      다시 시도
+    </button>
+  </div>
+  <p v-else-if="sync.saving" role="status" class="text-muted-cz small">목표 기록 저장 중…</p>
+
+  <section v-if="sync.data && !sync.loading && isEmpty" class="panel sample mb-4" aria-label="예시로 시작하기">
     <div>
       <h2 class="h5 fw-bold mb-1">무엇부터 적을지 막막한가요?</h2>
       <p class="text-muted-cz mb-0">
@@ -110,7 +142,7 @@ async function saveFinalGoal() {
     </button>
   </section>
 
-  <div class="row g-4">
+  <div v-if="sync.data && !sync.loading" class="row g-4">
     <div class="col-lg-5">
       <RoutineList
         :routines="routines"
@@ -169,9 +201,6 @@ async function saveFinalGoal() {
       </section>
     </div>
   </div>
-  <p class="text-muted-cz small mt-3 mb-0">
-    최종 목표를 뺀 나머지 내용은 지금 쓰는 브라우저에만 저장돼요. 다른 컴퓨터에서는 보이지 않아요.
-  </p>
 </template>
 
 <style scoped>

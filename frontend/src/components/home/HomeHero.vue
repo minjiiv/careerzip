@@ -10,6 +10,8 @@ import GrowthCharacter from '@/components/goals/GrowthCharacter.vue'
 
 const props = defineProps({
   loggedIn: { type: Boolean, required: true },
+  plannerReady: { type: Boolean, required: true },
+  plannerError: { type: Boolean, required: true },
   points: { type: Number, default: 0 },
   month: { type: Number, required: true },
   goals: { type: Array, default: () => [] }, // 이번 달 목표
@@ -28,7 +30,11 @@ const growth = computed(() => growthOf(props.points))
         <h1>나의 경험을 <br />하나의 취업 자산으로</h1>
         <p class="lead">지금까지의 경험을 정리하고, 지원과 자소서로 연결해 보세요.</p>
         <template v-if="loggedIn">
-          <div v-if="goals.length" class="goal">
+          <p v-if="plannerError" class="goal">
+            목표 기록을 불러오지 못했어요. <RouterLink to="/goals">목표 기록 확인</RouterLink>
+          </p>
+          <p v-else-if="!plannerReady" class="goal" role="status">목표 기록을 불러오는 중이에요.</p>
+          <div v-else-if="goals.length" class="goal">
             <strong>{{ month }}월 목표</strong>
             <GoalGauge :items="goals" :label="`${month}월 목표`" />
           </div>
@@ -48,11 +54,11 @@ const growth = computed(() => growthOf(props.points))
           </li>
         </ul>
       </div>
-      <RouterLink v-if="loggedIn" to="/goals" class="mascot">
+      <RouterLink v-if="loggedIn && plannerReady" to="/goals" class="mascot">
         <GrowthCharacter :level="growth.level" :overall="growth.overall" />
         <span class="stage">Lv.{{ growth.level + 1 }} {{ growth.stage.name }}</span>
       </RouterLink>
-      <FolderMascot v-else class="mascot" sparkle />
+      <FolderMascot v-else-if="!loggedIn" class="mascot" sparkle />
     </div>
   </section>
 </template>

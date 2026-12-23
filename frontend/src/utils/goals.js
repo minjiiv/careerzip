@@ -96,3 +96,30 @@ export const SAMPLE_GOALS = [
   ['상반기 신입·인턴 지원', '자격증 실기 준비', '기업별 필기·면접 대비'],
   ['면접 집중 연습', '추가 채용 지원', '합격률과 탈락 원인 돌아보기'],
 ]
+
+export function isUntouchedSamplePlanner(record) {
+  const hasTitles = (items, titles) =>
+    items.length === titles.length && items.every((item, index) => item.title === titles[index])
+  if (
+    record.bonus ||
+    record.goalHours ||
+    record.companies.length ||
+    Object.keys(record.reviews).length ||
+    Object.values(record.checks).some((ids) => ids.length) ||
+    !hasTitles(record.routines, SAMPLE_ROUTINES) ||
+    !hasTitles(record.weekGoals, SAMPLE_WEEK_GOALS) ||
+    !hasTitles(record.goals, SAMPLE_GOALS.flat())
+  ) {
+    return false
+  }
+
+  const firstWeek = record.weekGoals[0].week
+  const firstMonth = record.goals[0].month
+  const sampleMonths = SAMPLE_GOALS.flatMap((titles, index) =>
+    titles.map(() => addMonths(firstMonth, index)),
+  )
+  return (
+    record.weekGoals.every((goal) => !goal.done && goal.week === firstWeek) &&
+    record.goals.every((goal, index) => !goal.done && goal.month === sampleMonths[index])
+  )
+}

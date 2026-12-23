@@ -24,6 +24,7 @@ api_patterns = [
     path("auth/login/", accounts.sign_in),
     path("auth/logout/", accounts.sign_out),
     path("profile/", accounts.profile),
+    path("goal-planner/<int:user_id>/", accounts.goal_planner),
     path("dashboard/", dashboard),
     path("strategy-reports/", StrategyReportListCreate.as_view()),
     path("job-posting-recommendations/", recommendations),
