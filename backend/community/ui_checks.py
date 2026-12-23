@@ -168,7 +168,7 @@ class JobsCommunityUITests(LiveServerTestCase):
             page.get_by_role("searchbox", name="공고 검색").fill("없는공고검증")
             page.get_by_role("button", name="검색", exact=True).click()
             expect(page.get_by_text("조건에 맞는 공고가 없어요.")).to_be_visible()
-            page.get_by_role("button", name="검색 초기화", exact=True).click()
+            page.get_by_role("button", name="필터 초기화", exact=True).click()
             expect(page.locator("article")).to_have_count(20)
             page.route("**/api/v1/posts/?*", lambda route: route.abort())
             page.goto(self.base + "/community")
@@ -282,7 +282,8 @@ class JobsCommunityUITests(LiveServerTestCase):
             expect(page.get_by_role("button", name="댓글 수정", exact=True)).to_have_count(0)
             expect(page.get_by_role("button", name="댓글 삭제", exact=True)).to_have_count(0)
             page.goto(self.base + f"/community/{self.post.pk}/edit")
-            expect(page).to_have_url(self.base + f"/community/{self.post.pk}")
+            # 수정 권한이 없으면 상세로 돌려보내며, 목록 복귀용 returnTo 쿼리가 붙을 수 있다.
+            expect(page).to_have_url(re.compile(rf"/community/{self.post.pk}(\?returnTo=[^&]*)?$"))
             expect(page.locator("#post-body")).to_have_count(0)
             self.logout(page)
 

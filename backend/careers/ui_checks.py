@@ -3,15 +3,21 @@
 Run the named class with --settings=config.browser_test_settings.
 Uses synthetic records, no GMS or collection API calls, no developer DB writes.
 """
+from datetime import datetime, timezone as dt_timezone
+
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
 from community.ui_checks import JobsCommunityUITests
 from experiences.models import Experience, ExperienceAnalysis
+from .models import JobPostingSync
+from .sync import SOURCE
 
 
 class DailyJobSyncUITests(JobsCommunityUITests):
     def test_job_page_reload_shows_live_confirmation_and_cached_result(self):
+        # 실제 서버처럼 목록 API도 갱신 응답과 같은 마지막 갱신 시각을 돌려주게 한다.
+        JobPostingSync.objects.create(source=SOURCE, last_success_at=datetime(2026, 12, 21, 15, tzinfo=dt_timezone.utc))
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             page = browser.new_page()
             replies = iter(("updated", "recent"))

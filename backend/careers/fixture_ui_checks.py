@@ -59,3 +59,11 @@ class CollectedFixtureUITests(JobsCommunityUITests):
             self.assertEqual(response.value.status, 201)
             self.assertIn(response.value.json()["job_posting_id"], {row["id"] for row in results})
             self.assertEqual(errors, [])
+
+
+# 부모 클래스의 테스트는 setUp(작성자·커뮤니티 데이터)이 달라 여기서는 실행하지 않는다.
+# 부모 테스트는 community.ui_checks에서 그대로 실행된다.
+for _name in dir(JobsCommunityUITests):
+    if _name.startswith("test_") and _name not in CollectedFixtureUITests.__dict__:
+        setattr(CollectedFixtureUITests, _name, None)
+del _name
