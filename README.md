@@ -305,7 +305,9 @@ AI를 개발 보조에도 사용했습니다. 요구사항 정리, 코드·테�
 
 ## 검증
 
-2026-12-23 최종 master(`8f467dd`, 민지 님 목표 계정 저장 + 계정 저장·배포 MR 병합)에서 **백엔드 자동 테스트 119개** 통과, migration 누락 검사, ESLint·프로덕션 빌드 통과를 확인했습니다. 직무 성향 퀴즈 5개, 자소서 임시 저장 2개, 로그아웃 재시도 1개 브라우저 검증도 다시 통과했습니다. 배포 사이트 https://careerzip.onrender.com 에서 `demo` 계정 로그인, 홈·경험(4건)·지원(3건)·채용공고 화면, 공고 자동 갱신(전체 820건, 접수 중 467건)을 확인했습니다. 발표 자료의 브라우저 테스트 수 74건은 이전 집계 73건에 이번에 추가한 계정 기록 이어짐 검증 1건을 더한 값입니다.
+2026-12-23 발표 전 최종 점검(`docs/final-evidence`, master `620c4cb` 기준)에서 **백엔드 자동 테스트 119개**와 **브라우저 테스트 9개 모듈 70개 실행이 모두 통과**했습니다. 70개 중 커뮤니티 기본 흐름 8개는 공고·AI·대시보드 테스트 클래스가 물려받아 여섯 클래스에서 반복 실행되므로, 서로 다른 시나리오는 30개입니다. 처음 전체 실행에서는 화면 문구·주소가 바뀐 뒤 갱신되지 않은 테스트와 상속 구조 때문에 21개가 실패했고, 화면 코드는 그대로 두고 테스트 3개 파일만 고친 뒤 다시 통과했습니다. 실제 GMS를 부르는 `insights.live_checks`는 실행하지 않았습니다. [실행 기록](docs/verification/sojeong-qa.md#추가-확인-전체-브라우저-테스트-재실행-2026-12-23)을 참고합니다.
+
+2026-12-23 최종 master(`8f467dd`, 민지 님 목표 계정 저장 + 계정 저장·배포 MR 병합)에서 **백엔드 자동 테스트 119개** 통과, migration 누락 검사, ESLint·프로덕션 빌드 통과를 확인했습니다. 직무 성향 퀴즈 5개, 자소서 임시 저장 2개, 로그아웃 재시도 1개 브라우저 검증도 다시 통과했습니다. 배포 사이트 https://careerzip.onrender.com 에서 `demo` 계정 로그인, 홈·경험(4건)·지원(3건)·채용공고 화면, 공고 자동 갱신(전체 820건, 접수 중 467건)을 확인했습니다. 이때 발표 자료에 적었던 브라우저 테스트 수 74건은 실행 결과가 아니라 과거 집계를 더한 값이어서, 위 전체 재실행 결과(70개 통과)로 바꿨습니다.
 
 2026-12-23 계정 저장·배포 준비 작업(`feature/server-storage`)에서 **백엔드 자동 테스트**(기록 저장 API 6개·시연 계정 3개 추가) 통과, migration 누락 검사, ESLint·프로덕션 빌드 통과를 확인했습니다. 브라우저 검증으로 직무 성향 퀴즈 5개(한 브라우저에서 만든 목표·퀴즈 결과·자소서 임시 저장본이 **새 브라우저에서 같은 계정으로 로그인하면 그대로 보이는지**, 로그아웃 때 브라우저 사본이 지워지는지 포함)와 자소서 임시 저장 2개가 통과했습니다. 배포 설정(`DJANGO_DEBUG=false`, `DATABASE_URL`, 빌드 화면 제공)으로 임시 DB에서 켜서 화면 주소 새로고침·로그인·CSRF·두 브라우저 간 기록 공유와, `start.sh`를 두 번 실행해도 공고·시연 계정 기록이 중복되거나 초기화되지 않는지 확인했습니다. 이후 Render에서 Docker 이미지 빌드와 배포까지 마쳤습니다.
 
@@ -331,6 +333,8 @@ Pop-Location
 .\.venv\Scripts\python.exe backend/manage.py test careers.filter_ui_checks --settings=config.browser_test_settings --noinput
 # 별도 포트·임시 DB로 직무 성향 퀴즈·홈 말풍선 검증(4개)
 .\.venv\Scripts\python.exe backend/manage.py test careers.aptitude_ui_checks --settings=config.browser_test_settings --noinput
+# 전체 브라우저 테스트(9개 모듈, 70개 실행, 약 6분). 8000·5173 개발 서버를 끈 뒤 실행
+.\.venv\Scripts\python.exe backend/manage.py test careers.aptitude_ui_checks careers.filter_ui_checks careers.fixture_ui_checks careers.ui_checks community.browser_checks community.ui_checks experiences.browser_checks insights.advanced_ui_checks insights.browser_checks --settings=config.browser_test_settings --noinput
 
 cd frontend
 npx.cmd eslint .

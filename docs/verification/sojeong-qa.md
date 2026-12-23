@@ -126,3 +126,28 @@
 | ESLint | 오류 0 |
 
 기존 버튼과 링크 문구는 바꾸지 않아 발표 시연 순서와 브라우저 테스트의 선택자는 그대로다. 증빙 캡처 [01-start.png](../evidence/wbs51/01-start.png)는 같은 크기(1440px 폭)와 경로로 다시 찍었다.
+
+## 추가 확인: 전체 브라우저 테스트 재실행 (2026-12-23)
+
+발표 자료의 "브라우저 테스트 74개"가 실제 실행 결과인지 확인하려고 master `620c4cb` 기준으로 브라우저 테스트 9개 모듈을 한 번에 실행했다. 임시 DB(`config.browser_test_settings`)와 테스트용 포트를 사용했고, 개발 DB와 실제 GMS·수집 API는 쓰지 않았다. 실제 GMS를 부르는 `insights.live_checks`는 제외했다.
+
+| 실행 | 결과 |
+|---|---|
+| 처음 실행 | 78개 중 57개 통과, 21개 실패 |
+| 테스트 3개 파일 수정 후 | **70개 모두 통과** (약 6분) |
+| 백엔드 자동 테스트 | 119개 통과 |
+
+실패 21개는 모두 테스트 쪽 원인이었다. 화면 코드는 바꾸지 않았다.
+
+| 원인 | 실패 | 고친 내용 |
+|---|---|---|
+| 12/22 화면 개선 뒤 빈 검색 결과 버튼 이름이 "필터 초기화"로 바뀌었고, 권한 없는 수정 화면이 상세로 돌아갈 때 `?returnTo=`가 붙는다 | 커뮤니티 기본 흐름 2개 × 6개 클래스 = 12 | `community/ui_checks.py`에서 버튼 이름과 주소 비교를 갱신 |
+| 공고 529건 클래스가 커뮤니티 테스트를 물려받았지만 `setUp`이 달라 작성자·로그인 데이터가 없다 | 8 | `careers/fixture_ui_checks.py`에서 물려받은 테스트만 끄고, 자기 테스트(529건 검색·상세·추천·지원)는 유지 |
+| 갱신 응답만 가짜로 만들고 목록 API는 실제 서버를 써서, 빈 테스트 DB의 "갱신 기록 없음"이 표시를 지웠다 | 1 | `careers/ui_checks.py`에서 테스트 DB에 같은 갱신 시각을 저장. 실제 서버는 두 응답이 같은 시각을 돌려준다 |
+
+수정 후 70개 중 커뮤니티 기본 흐름 8개는 공고·AI·대시보드 클래스 6곳에서 반복 실행된다(48개). 서로 다른 시나리오는 30개다. 74개는 과거 문서의 숫자를 더한 값이었고, 발표 자료·대본·기획서는 실제 실행 결과인 70개로 바꿨다. 수정한 테스트 파일은 권현주·김민지 담당이라 바꾼 내용을 공유한다.
+
+```powershell
+# 저장소 루트에서, 8000·5173 개발 서버를 끈 뒤
+.\.venv\Scripts\python.exe backend/manage.py test careers.aptitude_ui_checks careers.filter_ui_checks careers.fixture_ui_checks careers.ui_checks community.browser_checks community.ui_checks experiences.browser_checks insights.advanced_ui_checks insights.browser_checks --settings=config.browser_test_settings --noinput
+```
